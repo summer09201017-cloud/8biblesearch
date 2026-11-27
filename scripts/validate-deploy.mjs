@@ -27,7 +27,7 @@ function checkHtml(html, label) {
   }
   // 列印模板字串(buildNotesPrintHtml)不得含未跳脫的 </script>
   const tplEnd = html.indexOf('</body></html>`');
-  const firstClose = html.indexOf('</script>');
+  const firstClose = html.replace(/<script src="[^"]*"><\/script>/g, (m) => ' '.repeat(m.length)).indexOf('</script>');   // 外部 <script src> 的收尾不算(season.js 在 <head>)
   if (tplEnd > -1 && firstClose > -1 && firstClose < tplEnd) {
     fails.push(`${label} 主腳本的 </script> 出現在列印模板字串結束之前——有 </script> 混進了模板字串`);
   }
@@ -99,6 +99,29 @@ try {
     if (cellBad === 0) ok('VERSE_COUNTS 1189 章逐格與資料檔一致');
   }
 } catch (e) { fail('VERSE_COUNTS 檢查失敗:' + e.message); }
+
+// ---- 6. 聖誕季自動換裝(2026-11-28):日期邊界 + <head> 載入 season.js + SW 預先快取 + 版號一致 ----
+try {
+  const vm = await import('node:vm');
+  const sbx = { location: { search: '' }, document: null }; sbx.window = sbx;
+  vm.runInNewContext(readFileSync('season.js', 'utf8'), sbx);
+  const on = (y, m, d) => sbx.isXmasSeason(new Date(y, m - 1, d, 12));
+  const cases = [
+    [2026, 11, 28, false], [2026, 11, 29, true],   // 2026 聖誕在週五 => 將臨期 11/29 開始
+    [2026, 12, 25, true], [2026, 12, 31, true], [2027, 1, 6, true], [2027, 1, 7, false],
+    [2022, 11, 26, false], [2022, 11, 27, true],   // 2022 聖誕在週日 => 11/27 開始
+    [2027, 11, 27, false], [2027, 11, 28, true],   // 2027 聖誕在週六 => 11/28 開始
+    [2026, 7, 1, false], [2026, 10, 31, false], [2027, 2, 1, false],
+  ];
+  let bad = 0;
+  for (const [y, m, d, want] of cases) if (on(y, m, d) !== want) { bad++; fail(`season.js:${y}/${m}/${d} 應該${want ? '' : '不'}是聖誕季`); }
+  const hi = html.indexOf('src="/season.js"');
+  if (hi < 0 || hi > html.indexOf('</head>')) { bad++; fail('index.html 要在 <head> 載入 season.js(放後面會先閃一下平常的樣子)'); }
+  if (!/SHELL\s*=\s*\[[^\]]*'\/season\.js'/.test(sw)) { bad++; fail("sw.js SHELL 預先快取清單缺 '/season.js'"); }
+  const appV = /var APP_VERSIONS = \[\s*\{\s*"v": "v(\d+)"/.exec(html);
+  if (!appV || !ver || appV[1] !== ver[1]) { bad++; fail(`版號不一致:index.html APP_VERSIONS 最新 v${appV && appV[1]} vs sw.js v${ver && ver[1]}`); }
+  if (!bad) ok('聖誕季:日期邊界、<head> 載入 season.js、SW 預先快取、版號一致');
+} catch (e) { fail('聖誕季檢查失敗:' + e.message); }
 
 // ---- 5. manifest ----
 try { JSON.parse(readFileSync('manifest.webmanifest', 'utf8')); ok('manifest.webmanifest 可解析'); }
