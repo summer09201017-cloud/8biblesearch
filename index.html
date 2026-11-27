@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#3a2a12">
+<meta name="theme-color" content="#14532d">
 <meta name="description" content="和合本、ESV、NIV、WEB、BBE、新譯本、呂振中、ASV、KJV 多譯本聖經查詢與閱讀">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -130,7 +130,7 @@ body {
   min-height: 100vh; line-height: 1.8;
 }
 .app-header {
-  background: linear-gradient(135deg,#3a2a12 0%,#5c3d1a 50%,#3a2a12 100%);
+  background: linear-gradient(120deg,#14532d 0%,#0f5e56 55%,#1e3a8a 100%);  /* 2026-11-27 金色可愛風:松綠→青→深藍 */
   color: #f0e0c0; padding: 8px 20px; text-align: center;
   position: sticky; top: 0; z-index: 200;
   box-shadow: 0 2px 12px rgba(0,0,0,0.3);
@@ -144,12 +144,19 @@ body {
   gap:10px; flex-wrap:wrap;
 }
 .app-brand {
-  background: linear-gradient(135deg,#3a2a12 0%,#5c3d1a 50%,#3a2a12 100%);
+  /* 2026-11-27 金色可愛風(只換顏色與裝飾,不動字級/版面):標題列漸層+兩側金色星星/書本(純背景圖,不擋點擊)+底部金線(inset 陰影,不增高) */
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23f5c542' d='M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z'/%3E%3C/svg%3E") no-repeat 12px 50% / 14px 14px,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23f5c542' d='M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z'/%3E%3C/svg%3E") no-repeat 30px 28% / 8px 8px,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23f5c542' d='M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z'/%3E%3C/svg%3E") no-repeat calc(100% - 12px) 50% / 14px 14px,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ffd76a' d='M3 5.5c3-1.6 6-1.6 9 .5 3-2.1 6-2.1 9-.5V19c-3-1.6-6-1.6-9 .5-3-2.1-6-2.1-9-.5z'/%3E%3C/svg%3E") no-repeat calc(100% - 32px) 72% / 12px 12px,
+    linear-gradient(120deg,#14532d 0%,#0f5e56 55%,#1e3a8a 100%);
   color: #f0e0c0; padding: 14px 20px; text-align: center;
   border-bottom: 1px solid rgba(0,0,0,0.25);
+  box-shadow: inset 0 -3px 0 #f5c542;
 }
-.app-brand h1 { font-size:1.4rem; font-weight:700; letter-spacing:4px; }
-.app-brand .subtitle { font-size:0.75rem; opacity:0.7; margin-top:2px; }
+.app-brand h1 { font-size:1.4rem; font-weight:700; letter-spacing:4px; color:#ffd76a; }
+.app-brand .subtitle { font-size:0.75rem; opacity:0.9; margin-top:2px; }
 .brand-row { display:contents; } /* 桌機：透明容器，副標與主題照常各自成列；手機才並排（見 media query） */
 .app-header-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
 .btn-install {
@@ -179,7 +186,7 @@ body {
 .install-guide-inner li { margin: 6px 0; }
 .install-guide-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 .tabs {
-  display:flex; background:#4a3520;
+  display:flex; background:#14412c;  /* 2026-11-27 與標題列同色系的深松綠 */
   border-bottom:1px solid rgba(255,255,255,0.1);
 }
 .tab {
@@ -224,12 +231,12 @@ body {
   box-shadow:0 0 0 3px rgba(139,105,20,0.15);
 }
 .btn {
-  padding:8px 20px; background:linear-gradient(135deg,var(--accent),var(--accent2));
-  color:white; border:none; border-radius:8px; cursor:pointer;
+  padding:8px 20px; background:linear-gradient(120deg,#f5c542,#e0a412);  /* 2026-11-27 金色按鈕+深字(對比 7.4+) */
+  color:#2b1d00; border:none; border-radius:8px; cursor:pointer;
   font-size:0.9rem; font-family:inherit; font-weight:600;
   transition:all 0.2s; white-space:nowrap;
 }
-.btn:hover { transform:translateY(-1px); box-shadow:0 4px 12px rgba(139,105,20,0.3); }
+.btn:hover { transform:translateY(-1px); box-shadow:0 4px 12px rgba(224,164,18,0.4); }
 .btn:active { transform:translateY(0); }
 .btn:disabled { opacity:0.5; cursor:not-allowed; transform:none; }
 .btn.btn-sm { padding:6px 12px; font-size:0.8rem; }
@@ -1298,7 +1305,7 @@ body {
     justify-content:center; width:100%; max-width:100%;
     z-index:300; border-radius:0; margin:0;
     padding:8px 12px; padding-bottom:calc(8px + env(safe-area-inset-bottom));
-    background:linear-gradient(135deg,#3a2a12 0%,#5c3d1a 50%,#3a2a12 100%);
+    background:linear-gradient(120deg,#14532d 0%,#0f5e56 55%,#1e3a8a 100%);
     border:none; border-top:1px solid rgba(240,216,144,0.35);
     box-shadow:0 -2px 12px rgba(0,0,0,0.35);
   }
@@ -3370,7 +3377,7 @@ refreshSpeakOptions();
 
 // ====== 主題切換 ======
 const THEME_KEY = 'bible-theme';
-const THEME_COLORS = { paper:'#3a2a12', sepia:'#5a4318', dark:'#1a1f2a', black:'#000000' };
+const THEME_COLORS = { paper:'#14532d', sepia:'#14532d', dark:'#1a1f2a', black:'#000000' };
 const VALID_THEMES = ['paper','sepia','dark','black'];
 function setTheme(name) {
   if (!VALID_THEMES.includes(name)) name = 'paper';
@@ -3379,7 +3386,7 @@ function setTheme(name) {
     el.classList.toggle('active', el.dataset.themeSet === name);
   });
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', THEME_COLORS[name] || '#3a2a12');
+  if (meta) meta.setAttribute('content', THEME_COLORS[name] || '#14532d');
   try { localStorage.setItem(THEME_KEY, name); } catch(e) {}
 }
 (function restoreTheme() {
@@ -8620,6 +8627,11 @@ try {
 (function () {
   // 最新的放最前面。改版只要在這裡插一筆。
   var APP_VERSIONS = [
+    {
+      "v": "v105",
+      "d": "2026-11-27",
+      "t": "標題列與按鈕換上金色風格:標題列改成松綠到深藍的漸層、金色大標題、兩側點綴金色星星與書本,查詢等主要按鈕改成金色底深色字。只換顏色與小裝飾,字的大小、按鈕大小和經文區都沒有變。"
+    },
     {
       "v": "v104",
       "d": "2026-09-27",
