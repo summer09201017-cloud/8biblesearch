@@ -10,6 +10,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **以後不要再對這一站做放大字級、放大按鈕、改版面這類改動,除非使用者自己點名要。** 要動任何他看得到的地方,先把「會改到哪些畫面」列給他看、他點頭再做。
 - **頁尾版本號刻意不做**(2026-11-29 使用者看過改前改後截圖後說「不改」):這站已有頁尾「改版簡歷・看看前幾版做了什麼」鈕(點開是每一版的更新紀錄)和開頁時右下角 10 秒淡出的版號,不另外在頁尾寫「版本 vN(日期)」。上新功能時照舊在改版簡歷最上面加一條白話、SW 版號 +1。
 
+## 聖誕季自動換裝(v106 起;2026-12-03 v107 換成全艦隊新版腳本)
+
+- `season.js`(放 `<head>`、進 SW 預先快取)在將臨期第一主日到 1/6 替 `<html>` 加 class `xmas`;樣式在 index.html 主樣式表最後一段,**只裝飾標題列 `.app-brand`**(背景圖與上方留白),經文區、字級、按鈕、版面都不動。
+- **`season.js` 不要在這裡改**:正本在大廳 `hfpc-bible-games/public/season.js`,整支照抄(七站同一份)。v107 換上的版本:頁面一直開著跨過日子、手機從背景叫回、每分鐘各重判一次(不用重新整理);`?xmas=1` / `?xmas=0` 強制開關只認這兩個值。
+- **聖誕樣式包在 `@media screen` 裡**(v107,使用者 2026-12-03 說「換」):列印時不套用,印出來的標題列跟平常一樣。以後加聖誕樣式也要放在限螢幕的 `@media` 裡,部署閘門會逐條檢查。
+- 測試都在部署閘門 `scripts/validate-deploy.mjs` 第 6 段(日期邊界、視窗與文件事件表分開的假環境、定時重判、預覽參數、列印)。2026-12-03 故意改壞 13 種都會紅。
+- 真瀏覽器驗法:本機 `python -m http.server`,Playwright 開新 context(`serviceWorkers:'block'`、攔掉統計與外部請求),`page.clock.install` 設到 1/6 23:59:30 開頁、`clock.runFor(90000)` 後裝飾要自己消失;`emulateMedia({media:'print'})` 時 `?xmas=1` 與 `?xmas=0` 的標題列留白、背景要相同。
+
 ## What this project is
 
 A multi-translation Bible reader PWA (繁體中文介面). Single static HTML file + per-translation JSON data, no backend, no build step. Deploys to Netlify as-is. Local-first: all user data lives in `localStorage`; optional Google Drive sync writes to the user's own `appDataFolder`.

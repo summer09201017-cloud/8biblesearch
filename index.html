@@ -1644,6 +1644,8 @@ body.simple-mode .tab { font-size:1.05rem; padding-top:12px; padding-bottom:12px
 /* ── 聖誕季(v106,2026-11-28):season.js 在將臨期第一主日到 1/6 主顯節替 <html> 加上 xmas,過了自動拿掉。
    只裝飾標題列(.app-brand):最上緣一串紅金綠藍小燈,兩旁雪花、鈴鐺、聖誕樹、金星。
    經文區、譯本欄、搜尋結果、字級、按鈕、版面都不動;燈不閃、不加飄雪動畫。 ── */
+/* v107(2026-12-03):整段包在 @media screen 裡 ⇒ 列印時不帶聖誕裝飾,印出來的標題列跟平常一樣。 */
+@media screen {
 html.xmas .app-brand { padding-top: 28px;
   background:
     url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 24'><path d='M0 3Q15 11 30 3Q45 11 60 3Q75 11 90 3Q105 11 120 3' fill='none' stroke='%23ffd76a' stroke-opacity='.6' stroke-width='1.4'/><g fill-opacity='.28'><circle cx='15' cy='14' r='6.5' fill='%23ef4444'/><circle cx='45' cy='14' r='6.5' fill='%23fcd34d'/><circle cx='75' cy='14' r='6.5' fill='%2322c55e'/><circle cx='105' cy='14' r='6.5' fill='%2360a5fa'/></g><g fill='%23d6c08a'><rect x='13.6' y='6' width='2.8' height='3.2' rx='.6'/><rect x='43.6' y='6' width='2.8' height='3.2' rx='.6'/><rect x='73.6' y='6' width='2.8' height='3.2' rx='.6'/><rect x='103.6' y='6' width='2.8' height='3.2' rx='.6'/></g><ellipse cx='15' cy='14' rx='3.4' ry='4.8' fill='%23ef4444'/><ellipse cx='45' cy='14' rx='3.4' ry='4.8' fill='%23fcd34d'/><ellipse cx='75' cy='14' rx='3.4' ry='4.8' fill='%2322c55e'/><ellipse cx='105' cy='14' rx='3.4' ry='4.8' fill='%2360a5fa'/></svg>") repeat-x left top / auto 20px,
@@ -1653,7 +1655,8 @@ html.xmas .app-brand { padding-top: 28px;
     url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><g fill='none' stroke='%23bfdbfe' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M12 2v20M8.8 4.6L12 7.4l3.2-2.8M8.8 19.4L12 16.6l3.2 2.8'/><path transform='rotate(60 12 12)' d='M12 2v20M8.8 4.6L12 7.4l3.2-2.8M8.8 19.4L12 16.6l3.2 2.8'/><path transform='rotate(120 12 12)' d='M12 2v20M8.8 4.6L12 7.4l3.2-2.8M8.8 19.4L12 16.6l3.2 2.8'/></g></svg>") no-repeat calc(100% - 34px) 68% / 14px 14px,
     url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='%23ffd76a' d='M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z'/></svg>") no-repeat calc(100% - 52px) 74% / 10px 10px,
     linear-gradient(120deg,#14532d 0%,#0f5e56 55%,#1e3a8a 100%); }
-@media (max-width:600px) { html.xmas .app-brand { padding-top: 26px; } }
+}
+@media screen and (max-width:600px) { html.xmas .app-brand { padding-top: 26px; } }
 </style>
 </head>
 <body>
@@ -8641,6 +8644,11 @@ try {
 (function () {
   // 最新的放最前面。改版只要在這裡插一筆。
   var APP_VERSIONS = [
+    {
+      "v": "v107",
+      "d": "2026-12-03",
+      "t": "聖誕裝飾換上、換回的時間更準:網頁一直開著沒關,或手機把它從背景叫回來時,到了日子會自己換上或換回,不用重新整理。列印時不帶聖誕裝飾,印出來跟平常一樣。畫面、字的大小和按鈕都沒有變。"
+    },
     {
       "v": "v106",
       "d": "2026-11-28",

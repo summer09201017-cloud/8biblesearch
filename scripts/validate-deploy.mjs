@@ -120,7 +120,73 @@ try {
   if (!/SHELL\s*=\s*\[[^\]]*'\/season\.js'/.test(sw)) { bad++; fail("sw.js SHELL 預先快取清單缺 '/season.js'"); }
   const appV = /var APP_VERSIONS = \[\s*\{\s*"v": "v(\d+)"/.exec(html);
   if (!appV || !ver || appV[1] !== ver[1]) { bad++; fail(`版號不一致:index.html APP_VERSIONS 最新 v${appV && appV[1]} vs sw.js v${ver && ver[1]}`); }
-  if (!bad) ok('聖誕季:日期邊界、<head> 載入 season.js、SW 預先快取、版號一致');
+  // v107(2026-12-03):換成全艦隊新版 season.js(正本在大廳 hfpc-bible-games/public/season.js)。下面逐條擋「換回舊版」:
+  //   頁面開著跨過 1/6 要自己換回(回到前景時重判 + 每分鐘重判)、?xmas= 只認 0 與 1、聖誕樣式只在螢幕上套用(列印不帶裝飾)。
+  //   假環境的視窗與文件各有一張事件表:pageshow 只會在視窗上來、visibilitychange 只會在文件上來,
+  //   綁錯對象真瀏覽器不會動,兩者共用一張表的假環境卻會綠。
+  const seasonSrc = readFileSync('season.js', 'utf8');
+  const boot = (search, now) => {
+    const cls = new Set(), W = {}, Dc = {}, ticks = [];
+    let t = now;
+    const reg = (L) => (e, f) => { (L[e] ||= []).push(f); };
+    class FakeDate extends Date { constructor(...a) { if (a.length) super(...a); else super(t); } }
+    const doc = { hidden: false, addEventListener: reg(Dc),
+      documentElement: { classList: { add(c) { cls.add(c); },
+        toggle(c, v) { if (v === undefined) v = !cls.has(c); if (v) cls.add(c); else cls.delete(c); return v; } } } };
+    const s = { location: { search }, document: doc, addEventListener: reg(W), Date: FakeDate, URLSearchParams,
+      setInterval: (f, ms) => { ticks.push({ f, ms }); return ticks.length; } };
+    s.window = s;
+    vm.runInNewContext(seasonSrc, s);
+    return { has: () => cls.has('xmas'), at: (v) => { t = v; }, doc, ticks,
+      win: (e) => (W[e] || []).forEach((f) => f()), docFire: (e) => (Dc[e] || []).forEach((f) => f()),
+      nW: (e) => (W[e] || []).length, nD: (e) => (Dc[e] || []).length };
+  };
+  const D = (y, m, d) => new Date(y, m - 1, d, 12).getTime();
+  const sfail = (m) => { bad++; fail('season.js:' + m); };
+  const b = boot('', D(2027, 1, 6));
+  if (!b.has()) sfail('1/6 開頁應該有聖誕裝飾(不然後面「跨到 1/7 拿掉」是空測)');
+  if (b.nW('pageshow') !== 1 || b.nD('pageshow') !== 0) sfail('pageshow 要綁在視窗上(綁在文件上瀏覽器不會通知)');
+  if (b.nD('visibilitychange') !== 1 || b.nW('visibilitychange') !== 0) sfail('visibilitychange 要綁在文件上');
+  b.at(D(2027, 1, 7)); b.doc.hidden = true; b.docFire('visibilitychange');
+  if (!b.has()) sfail('頁面被切到背景(hidden)時不該重判,回到前景才判');
+  b.doc.hidden = false; b.docFire('visibilitychange');
+  if (b.has()) sfail('頁面開著跨到 1/7、叫回前景時沒拿掉聖誕裝飾');
+  b.at(D(2027, 11, 28)); b.win('pageshow');
+  if (!b.has()) sfail('pageshow 遇到將臨期沒換上聖誕裝飾');
+  const n = boot('', D(2027, 1, 6));   // 整夜開在最前面沒動:pageshow 與 visibilitychange 都不會來
+  if (n.ticks.length !== 1 || !(n.ticks[0].ms > 0 && n.ticks[0].ms <= 600000)) sfail('要有一個定時重判(十分鐘內一次),整夜開在最前面才換得回來');
+  else { n.at(D(2027, 1, 7)); n.ticks[0].f(); if (n.has()) sfail('整夜開在最前面跨到 1/7,定時重判沒拿掉聖誕裝飾'); }
+  const f1 = boot('?xmas=1', D(2026, 7, 1));
+  if (!f1.has()) sfail('?xmas=1 沒強制打開');
+  f1.win('pageshow'); f1.docFire('visibilitychange'); f1.ticks.forEach((k) => k.f());
+  if (!f1.has()) sfail('?xmas=1 強制打開後,重判把裝飾拿掉了');
+  if (boot('?a=b&xmas=0', D(2026, 12, 25)).has()) sfail('?xmas=0 沒強制關掉');
+  for (const q of ['?xmas=1x', '?xmas=1.5', '?xmas=1-']) if (boot(q, D(2026, 7, 1)).has()) sfail(`${q} 不該算強制打開`);
+  // 列印:主樣式表裡每一條 html.xmas 規則都要住在「限螢幕」的 @media 裡(這站的聖誕裝飾全是標題列的背景圖與上方留白,
+  //   不套用就等於印出平常的標題列)。逐條走大括號找它的外層,不是只找字串在不在。
+  {
+    const styleBlock = (/<style>([\s\S]*?)<\/style>/.exec(html) || [])[1] || '';
+    const css = styleBlock.replace(/\/\*[\s\S]*?\*\//g, '').replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g, '""');
+    const stack = [];
+    let last = 0, xmasRules = 0, loose = 0;
+    for (let i = 0; i < css.length; i++) {
+      const ch = css[i];
+      if (ch === ';') last = i + 1;
+      else if (ch === '{') {
+        const prelude = css.slice(last, i).trim().replace(/\s+/g, ' ');
+        if (/html\.xmas\b/.test(prelude)) {
+          xmasRules++;
+          const screenOnly = stack.some((p) => /^@media\b/.test(p) && /\bscreen\b/.test(p) && !/\bprint\b/.test(p));
+          if (!screenOnly) { loose++; fail(`index.html 聖誕樣式「${prelude}」沒有包在 @media screen 裡(列印會把聖誕裝飾印出來)`); }
+        }
+        stack.push(prelude); last = i + 1;
+      } else if (ch === '}') { stack.pop(); last = i + 1; }
+    }
+    if (xmasRules < 2) { bad++; fail(`index.html 主樣式表只找到 ${xmasRules} 條 html.xmas 規則(預期 ≥2:標題列裝飾 + 手機留白)——列印檢查是空測`); }
+    if (stack.length) { bad++; fail(`index.html 主樣式表大括號沒對齊(多開 ${stack.length} 層)`); }
+    bad += loose;
+  }
+  if (!bad) ok('聖誕季:日期邊界、<head> 載入 season.js、SW 預先快取、版號一致、開著跨日會換回、預覽參數只認 0/1、列印不帶裝飾');
 } catch (e) { fail('聖誕季檢查失敗:' + e.message); }
 
 // ---- 5. manifest ----
