@@ -268,6 +268,7 @@ Intentionally **no support for**: phrase-quotes (`"..."` is just literal substri
 | `bible-reading-log-last` | `{ "bid:chap": ts }` — 同一章 30 分鐘防重計；寫入時順手清掉超過 1 小時的舊項 |
 | `bible-speak-voice` | 朗讀聲音的 `voice.name`（設定頁「🔊 朗讀聲音」下拉；`''`＝自動挑最佳中文語音） |
 | `ps-last-8biblesearch` | play-stats 匿名開啟 ping 的 10 分鐘去重時戳（頁尾 beacon；只在 netlify.app 網域發送、零個資）。**不進備份鏈**——純去重用，遺失無所謂 |
+| `ps-did` | 🪪 匿名裝置編號(v109,2026-12-06 使用者拍板):第一次開站隨機產生的 12 碼小寫英數,頁尾 beacon 的 `psDid()` 產生,每一發統計帶 `d=`;後台 play-stats `/ips` 的「裝置」表靠它把同一台裝置併成一列。**不進備份鏈**(匯入到另一台會變成兩台共用一個編號)。退出統計(`setStatsEnabled(false)`)時刪掉、之後不產生也不送;存不進去(私密模式)就不送。設定頁「匿名使用統計」那段說明有寫到它,改行為要一起改那段字。那段說明也寫了後台會看到連線來源(IP、城市、電信、裝置與瀏覽器種類,保留約 400 天)——play-stats 那邊記的東西有增減,這段字要跟著改 |
 | `bible-book-milestones` | `{ "<bid>": ts }` — 讀完一卷書「慶祝過了沒」的記號（防重複放彩帶）。完成與否永遠從 `bible-reading-log` 現算，此鍵只管慶祝去重。已接備份鏈七站（0809 起無清除足跡功能＝使用者拍板不清除路線） |
 
 The export/import JSON in 設定/資料 includes `userData`, `historySearch`, `historyQuick`, `readingLog`, `exportedAt`. The cloud sync payload (schema 3) additionally carries `versionOrder`, `noteCount`, `timestamp`, `readingLog`. Schema bumped 2 → 3 when notes gained type/tags/dates/status fields, but no read-side branching exists — `schema` is just a label, all readers do best-effort field access with fallbacks.

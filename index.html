@@ -2038,10 +2038,11 @@ html.xmas .app-brand { padding-top: 28px;
     <div style="background:var(--card); padding:20px; border-radius:12px; border:1px solid var(--border); margin-bottom:16px;">
       <h3>📊 匿名使用統計</h3>
       <p style="font-size:0.9rem;color:var(--text2);margin-bottom:10px;">
-        為了讓同工知道這工具「有沒有被使用、大家一次讀多久」，本站會匿名回報兩個數字：
-        <b>今天被開啟過</b>（每 10 分鐘最多一次）與<b>停留時長（秒數）</b>。
-        只有數字——<b>沒有帳號、沒有名字、不記錄你讀了哪卷哪章</b>，你的筆記與足跡永遠只存在這台裝置。
-        不想參與，取消勾選即可（不影響任何功能）。
+        為了讓同工知道這工具「有沒有被使用、大概有幾台裝置在用、大家一次讀多久」，本站會匿名回報：
+        <b>今天被開啟過</b>（每 10 分鐘最多一次）、<b>停留時長（秒數）</b>，以及這台裝置的<b>匿名編號</b>（第一次開站時隨機產生的一串亂碼，只用來分辨「是同一台裝置回來用」，看不出是誰）。
+        回報的同時，後台也會看到<b>連線來源</b>（IP 位址、大概的城市、電信公司，以及裝置是手機或電腦、用哪種瀏覽器），保留約 400 天，只有管理的同工憑密碼才看得到。
+        <b>沒有帳號、沒有名字、不記錄你讀了哪卷哪章</b>，你的筆記與足跡永遠只存在這台裝置。
+        不想參與，取消勾選即可（不影響任何功能），之後就不再回報，這台裝置的編號也會一併刪除。
       </p>
       <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.95rem;">
         <input type="checkbox" id="stats-toggle" onchange="setStatsEnabled(this.checked)">
@@ -5105,6 +5106,8 @@ function statsEnabled() {
 }
 function setStatsEnabled(on) {
   try { localStorage.setItem('bible-stats-optout', on ? '0' : '1'); } catch(e) {}
+  // 🪪 v109:退出統計 ⇒ 連匿名裝置編號一起刪(設定頁的說明這樣承諾;再勾回來會產生一組新的)。鍵名同頁尾 beacon 的 'ps-did'。
+  if (!on) { try { localStorage.removeItem('ps-did'); } catch(e) {} }
   toast(on ? '📊 已參與匿名使用統計,謝謝你' : '已退出匿名使用統計');
   refreshStatsToggle();
 }
@@ -8559,11 +8562,29 @@ var PS_DEV = (function () {
     return 'p';
   } catch (_) { return 'p'; }
 })();
+/* 🪪 匿名裝置編號(v109,2026-12-06 使用者拍板):第一次開站隨機產生 12 碼小寫英數,存在這台裝置('ps-did'),
+   每一發統計多帶 d=<編號> ⇒ 後台分得出「同一台裝置回來用」(手機換網路 IP 會變,只看 IP 會把同一支手機算成好幾台)。
+   編號是亂數,不含帳號、名字、機型。退出統計 ⇒ 不產生、不送,設定頁開關會把它刪掉。
+   裝置層的鍵,刻意不進備份鏈(匯出檔帶著它,匯入到另一台就會變成兩台共用一個編號)。
+   存不進去(私密模式)⇒ 回空字串、不送:每次都送新亂數只會在後台堆出一堆假裝置。 */
+function psDid() {
+  try {
+    var v = localStorage.getItem('ps-did');
+    if (v && /^[a-z0-9]{8,16}$/.test(v)) return v;
+    var A = 'abcdefghijklmnopqrstuvwxyz0123456789', b = new Uint8Array(12), s = '', i;
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(b);
+    else for (i = 0; i < 12; i++) b[i] = Math.floor(Math.random() * 256);
+    for (i = 0; i < 12; i++) s += A.charAt(b[i] % 36);
+    localStorage.setItem('ps-did', s);
+    return localStorage.getItem('ps-did') === s ? s : '';
+  } catch (_) { return ''; }
+}
 window.psPing = function (key, t, last) {
   try {
     if (localStorage.getItem('bible-stats-optout') === '1') return; // A0:使用者退出統計=單一閘口全斷(開啟/停留/心跳)
     if (['localhost', '127.0.0.1'].includes(location.hostname)) return; // 雙平台版:只擋本機開發
-    var u = 'https://hfpc-play-stats.summer09201017.workers.dev/api/ping?g=' + key + (t ? '&t=' + t : '') + (last ? '&last=' + last : '') + '&dev=' + PS_DEV;
+    var did = psDid();
+    var u = 'https://hfpc-play-stats.summer09201017.workers.dev/api/ping?g=' + key + (t ? '&t=' + t : '') + (last ? '&last=' + last : '') + '&dev=' + PS_DEV + (did ? '&d=' + did : '');
     if (navigator.sendBeacon) navigator.sendBeacon(u); else fetch(u, { mode: 'no-cors' });
   } catch (_) {}
 };
@@ -8644,6 +8665,11 @@ try {
 (function () {
   // 最新的放最前面。改版只要在這裡插一筆。
   var APP_VERSIONS = [
+    {
+      "v": "v109",
+      "d": "2026-12-06",
+      "t": "匿名使用統計多記一個「匿名裝置編號」(一串隨機亂碼,看不出是誰),讓同工知道大概有幾台裝置在用。設定頁的說明也補寫了「後台會看到連線來源(IP 位址、大概的城市、電信公司)」。不想參與一樣可以取消勾選,之後就不再回報,編號會一併刪除。畫面、字的大小和按鈕都沒有變。"
+    },
     {
       "v": "v108",
       "d": "2026-12-03",
