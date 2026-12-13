@@ -21,6 +21,20 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 真瀏覽器驗法:本機 `python -m http.server`,Playwright 開新 context(`serviceWorkers:'block'`、攔掉統計與外部請求),`page.clock.install` 設到 1/6 23:59:30 開頁、`clock.runFor(90000)` 後裝飾要自己消失;`emulateMedia({media:'print'})` 時 `?xmas=1` 與 `?xmas=0` 的標題列留白、背景要相同。
 - 斷網重開的真瀏覽器驗法:本機伺服器的回應標頭要跟 Netlify 一樣(`Cache-Control: public,max-age=0,must-revalidate` + ETag),不要用 `python -m http.server`(它不帶這個標頭,瀏覽器可能拿自己的快取頂上,毛病不一定重現)。新 context **不擋** Service Worker:開頁 → 等 SW 接管 → 重新整理一次 → `context.setOffline(true)` → 再重新整理,`<html>` 要有 `xmas`、`window.isXmasSeason` 要在、不能有載入失敗的請求。本機網址不會送統計。
 
+## 手機底部工具列可收合 + 節標題的「章:節」不被切(v110,2026-12-13 使用者點名)
+
+- 使用者原話(附他手機截圖,畫面寬 320px、經文字 13px):「下面綠色的固定選單,要做收合,只留最後一行固定,上面的朗讀行與譯本行做收合,與帖前後的第10節之後的表題,變...,看不到是第幾節,修正」。
+- **底部列(`.font-size-bar`)**:裡面多了兩個包裝層——`.fs-bar-extra`(會收起來的:文字大小標籤、A-、字級數字、A+、🔊 朗讀、朗讀譯本下拉、⬇ 存語音)與 `.fs-bar-pinned`(固定留著的最後一行:收合鈕 `#fs-bar-toggle` + 朗讀速度下拉 + 字級拉桿)。
+  - 桌機(>600px,列在標題右側、不固定):兩層都是 `display:contents`、收合鈕 `display:none` ⇒ 版面與 v109 逐像素相同(2026-12-13 實量 1280 寬每個控制項位置都沒變)。
+  - 手機(≤600px,列固定在底部):`.fs-bar-pinned` 自己佔一整行;列上有 class `fs-collapsed` 時 `.fs-bar-extra` 不顯示。320 寬實量:收合 49px、展開 125px(v109 是 124px)。
+  - **預設收合**(`fs-collapsed` 直接寫在 HTML 上,免得開頁閃一下三行);`toggleFontBar()` 切換、`applyFontBarState()` 套用並呼叫 `syncFontBarPad()` 重算內容底部留白;選擇記在 `bible-fsbar-open`(`"1"`=展開;其他=收合)。
+  - 展開時 360px 以上比 v109 高 16px(朗讀速度下拉從第二行搬到固定那一行)——刻意的,固定那一行在每種寬度都要長一樣。
+  - **⬆ 回頂鈕沒動**:它本來就疊在底部列右邊(會蓋住拉桿最右邊一小段);收合後它有一半露在列的上方。使用者沒點名,不要自己搬。
+- **節標題(`.verse-ref-title`)**:`renderVerseGroup()` 把 `ref` 拆成 `<span class="vrt-book">書名</span><span class="vrt-cv"> 章:節</span>`(外層多 class `vrt-split`;兩段文字接起來仍等於原本的 `ref`)。`.vrt-cv` 不縮、`.vrt-book` 放不下才變「…」⇒ **章:節一定看得到**。書名 6 個字以上(只有帖撒羅尼迦前書、後書)多掛 `vrt-long`,400px 以下字級 0.88rem→0.8rem,320 寬才放得下整個書名。整列仍是同一行(見下面 `verse-header` 一節,2026-08-02 使用者要求)。
+  - 根因:320 寬時標題只有 124px,「帖撒羅尼迦前書 5:14」要 130px,差 6px ⇒ 兩位數的節(5:10 起 19 節)整段「章:節」被「…」吃掉;一位數的節剛好放得下。
+- **還沒修、要先問使用者**:關鍵字搜尋結果的標題(`.search-ref-link`)在 320 寬只剩 52px,**每一卷**都被切(「約翰福音 3:16」顯示成「約翰…」)——因為那一列多一顆「⊕ 前後文」。這是 v110 之前就有的,v110 沒動;要修得動那一列的版面(例:窄螢幕把「前後文」縮成圖示),先給使用者看改前改後再做。
+- 驗法(Playwright,`serviceWorkers:'block'`、擋掉非本機請求):開頁前在 localStorage 放 `bible-seen-welcome=1`、`bible-verse-px=13`、`bible-last-read={bid:52,chap:5,secStart:1,secEnd:200}`,寬 320;量 `.verse-ref-title`(與它的子元素)`scrollWidth > clientWidth` 的個數要是 0、`.font-size-bar` 高度、按 `#fs-bar-toggle` 後重新整理狀態要留著。
+
 ## What this project is
 
 A multi-translation Bible reader PWA (繁體中文介面). Single static HTML file + per-translation JSON data, no backend, no build step. Deploys to Netlify as-is. Local-first: all user data lives in `localStorage`; optional Google Drive sync writes to the user's own `appDataFolder`.
@@ -196,7 +210,7 @@ Read / Search / Quick-lookup all build a `verseMap` keyed by `chap:sec`, then re
 The inline 📋 button label is **dynamic**: it shows 「📋 複製 N 節」when N > 0 verses are checked in the same area, and 「📋 勾選後複製」when N = 0. Each button has a `data-copy-mode="read"` or `"search"` attribute so `updateCopyButtonCounts(mode)` can find them. Counts update via delegated `change` listeners on `#results-read` / `#results-search`. Programmatic toggles (`toggleAllReadPicks`, `toggleAllSearchPicks`) call `updateCopyButtonCounts(mode)` explicitly because setting `checked` in JS does not fire `change`.
 
 ### `verse-header` row layout
-A `flex-wrap:wrap` row: book+chapter ref on the left, then the right-side action cluster `📖註釋 / 📝筆記 / 📋複製 / ☑勾選` (in that order) inside `.verse-read-pick`. On wide screens or short refs both stay on one line; on narrow screens or with long book names (e.g. 撒迦利亞) the cluster wraps to a second line — this is intentional and replaces an earlier `nowrap` design where 📝 筆記 visually overlapped 📖 註釋. Keep all four actions in the right cluster (don't put 📖 註釋 inside `.verse-ref-title` again — `text-overflow:ellipsis` can't truncate `<a>` children, and the layout breaks). On mobile the verse-read-check label is also hidden via CSS to keep the cluster compact.
+**(2026-12-13 更正:這一段原本寫「`flex-wrap:wrap`、窄螢幕折成兩行是刻意的」,那是 2026-08-02 以前的做法。程式從 0802 起就是 `flex-wrap:nowrap`——使用者點名「章節+註釋+筆記+複製+勾選全在同一行,不要折成兩行」,以 `.verse-header` 那條樣式的註解為準。窄螢幕時是標題縮短、右邊那串控制項不換行;v110 起標題拆成書名+章:節,只縮書名。下面英文保留作歷史,其中「wraps to a second line」已不成立。)** A `flex-wrap:wrap` row: book+chapter ref on the left, then the right-side action cluster `📖註釋 / 📝筆記 / 📋複製 / ☑勾選` (in that order) inside `.verse-read-pick`. On wide screens or short refs both stay on one line; on narrow screens or with long book names (e.g. 撒迦利亞) the cluster wraps to a second line — this is intentional and replaces an earlier `nowrap` design where 📝 筆記 visually overlapped 📖 註釋. Keep all four actions in the right cluster (don't put 📖 註釋 inside `.verse-ref-title` again — `text-overflow:ellipsis` can't truncate `<a>` children, and the layout breaks). On mobile the verse-read-check label is also hidden via CSS to keep the cluster compact.
 
 ### Translation visibility
 - `VERSIONS[].hideInUi: true` — never appears as a toggle pill or in the order list, but data is still loadable if some other path activates it. (No version currently uses this; WEB used to be hidden but is now visible at the end of the order.)
@@ -252,6 +266,7 @@ Intentionally **no support for**: phrase-quotes (`"..."` is just literal substri
 | `bible-version-order` | array of version codes (drag/reorder result) |
 | `bible-verse-px`, `bible-comment-fs` | font-size sliders |
 | `bible-note-fullscreen` | "1" / "0" — PC note modal fullscreen preference |
+| `bible-fsbar-open` | `"1"` = 手機底部工具列展開;`"0"` 或沒有這個鍵 = 收合(預設)。v110(2026-12-13)。偏好設定,**不進備份鏈**(同 `bible-theme`、`bible-verse-px`) |
 | `bible-last-backup-time`, `bible-backup-snooze-until` | reminder banner timing |
 | `bible-local-snapshots` | up to 3 pre-sync snapshots (safety fuse #1) |
 | `bible-theme` | `paper` (default) / `sepia` / `dark` / `black` |
@@ -394,7 +409,8 @@ Where backups actually live: in the linked Google account's `drive.appdata` (a h
 - **Most `NoteEntry` objects don't have `prayerStatus` / `questionStatus` / `questionAnswer` fields** — by design. They're only written when `type` matches; absence means "not applicable", not "data lost". Readers default-coalesce.
 - **`createdAt` looks identical across many old notes after first launch of a new build** — `migrateUserDataLazy()` stamps `Date.now()` on entries that pre-date the v3 schema. Real creation dates for pre-v3 notes are unrecoverable; this is the best fallback.
 - **`schema: 3` field in cloud payload is never read** — it's a label for humans/future-debugging, not a runtime gate. All payload fields are read with `?? defaults`.
-- **`verse-header` wraps to 2 lines on narrow screens** — intentional fix for the long-book-name overlap bug; do not revert to `flex-wrap:nowrap`.
+- **`verse-header` stays on ONE line (`flex-wrap:nowrap`) and the book name may shrink to 「…」on narrow screens** — 2026-08-02 使用者點名「全在同一行,不要折成兩行」;do not switch it back to `wrap`. (這一條在 2026-12-13 以前寫反了,寫成「折兩行是刻意的、不要改回 nowrap」。)The 章:節 part never truncates since v110 (`.vrt-cv`).
+- **手機底部綠色工具列開頁時只有一行** — v110 起預設收合(使用者點名),按「▲ 展開」才看得到朗讀、A-/A+、朗讀譯本、存語音;不是東西不見了。
 - **LINE 分享 / Email 分享 wrapped in `<span class="share-btn-group">`** — `flex-wrap:nowrap` keeps these two buttons glued together on every viewport; the outer search-actions row may still wrap them as a unit. Don't unwrap.
 - **歡迎卡片 (`#welcome-modal`) middle area scrolls on mobile** — `.welcome-feature-list` is `flex:1 1 auto; overflow-y:auto; min-height:0`. The footer (「先看看」/「知道了，不再顯示」) is `flex-shrink:0` so it stays pinned to the bottom of the viewport. Without these, the two buttons get pushed below the fold and users can't dismiss the modal.
 - **「☁️ 跨裝置自動同步」section is collapsed by default** (`<details class="sync-section-details">` without `open`) — intentional, see "Sign-in UX wrapper for non-technical users" above. The inner 4-step tutorial card (`<details class="sync-tutorial" open>`) **is** open by default so first-time users see it the moment they expand the section.

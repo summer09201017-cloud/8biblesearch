@@ -305,6 +305,12 @@ body {
                          章節標題有 min-width:0+ellipsis,窄螢幕時它縮短,控制項不換行 */
 }
 .verse-ref-title { flex:1 1 auto; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+/* v110(1213 使用者回報:窄手機上「帖撒羅尼迦前書 5:10」以後標題被切成「…」,看不到是第幾節):
+   標題拆成「書名」+「章:節」兩段,章:節永遠完整顯示;真的放不下時只縮書名(尾巴變 …)。
+   整列仍維持同一行(0802 的要求不變)。書名很長的兩卷在窄手機另外把字縮一點(見手機樣式 .vrt-long)。 */
+.verse-ref-title.vrt-split { display:flex; align-items:baseline; text-overflow:clip; }
+.verse-ref-title .vrt-book { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.verse-ref-title .vrt-cv { flex:0 0 auto; white-space:pre; }
 .verse-read-pick { flex:0 0 auto; display:flex; align-items:center; gap:6px; flex-wrap:nowrap; justify-content:flex-end; }
 .verse-read-pick .verse-comment-link,
 .verse-read-pick .fhl-com-link,
@@ -1222,6 +1228,8 @@ body {
   .verse-header { padding:8px 10px; gap:6px; }
   .verse-ref-title { font-size:0.88rem; }
   .verse-read-pick { gap:4px; }
+  /* v110:書名 6 個字以上(帖撒羅尼迦前書、後書)在 400px 以下的窄手機,標題字縮一點,整個書名+章:節才放得下 */
+  @media (max-width:400px) { .verse-ref-title.vrt-long { font-size:0.8rem; } }
   .verse-read-pick .verse-comment-link,
   .verse-read-pick .btn-copy-inline { padding:3px 7px; font-size:0.75rem; }
   .verse-read-check-label { display:none; }
@@ -1281,6 +1289,10 @@ body {
 }
 @keyframes fs-speak-pulse { 0%,100%{opacity:1;} 50%{opacity:0.65;} }
 @media (prefers-reduced-motion:reduce){ .font-size-bar .fs-speak-btn.speaking{ animation:none; } }
+/* v110:底部列收合用的兩個包裝層。桌機(字體列在標題右側、不固定)時等於不存在,版面與以前相同;收合鈕只在手機出現(見下面手機樣式) */
+.font-size-bar .fs-bar-extra,
+.font-size-bar .fs-bar-pinned { display:contents; }
+.font-size-bar .fs-bar-toggle { display:none; min-width:auto; white-space:nowrap; }
 @media (max-width:600px) {
   /* 手機：字體列已固定在底部、安裝鈕已移到 app-brand，頂部 header 不再需要 → 塌成 0，去掉殘留棕色細條 */
   .app-header { padding:0; box-shadow:none; min-height:0; }
@@ -1313,6 +1325,11 @@ body {
   .font-size-bar input[type="range"] { width:min(70vw, 200px); flex:1 1 120px; }
   .font-size-bar .fs-btn { padding:5px 10px; min-width:36px; font-size:0.85rem; }
   .font-size-bar .fs-bar-label { font-size:0.7rem; }
+  /* v110(1213 使用者點名):底部列可收合。最後一行(收合鈕+朗讀速度+字級拉桿)固定留著、自己佔一整行;
+     上面兩行(文字大小/朗讀、譯本/存語音)收合時不顯示,按「▲ 展開」才出現。高度變了由 syncFontBarPad() 重算底部留白。 */
+  .font-size-bar .fs-bar-pinned { display:flex; flex:1 1 100%; align-items:center; justify-content:center; gap:6px; min-width:0; }
+  .font-size-bar .fs-bar-toggle { display:inline-block; flex:0 0 auto; }
+  .font-size-bar.fs-collapsed .fs-bar-extra { display:none; }
   /* 底部固定列會蓋住最後幾節，內容多留底部空間 */
   body { padding-bottom:calc(64px + env(safe-area-inset-bottom)); }
 }
@@ -1664,7 +1681,11 @@ html.xmas .app-brand { padding-top: 28px;
 <header class="app-header">
   <div class="app-header-inner">
     <div class="app-header-right">
-      <div class="font-size-bar" role="group" aria-label="文字大小調整">
+      <!-- v110(1213 使用者點名):手機底部列可收合。fs-bar-extra=會收起來的兩行(文字大小/朗讀、譯本/存語音);
+           fs-bar-pinned=固定留著的最後一行(收合鈕+朗讀速度+字級拉桿)。桌機時這兩層等於不存在(display:contents)。
+           預設收合(fs-collapsed 先寫在這裡,免得開頁時閃一下三行);使用者展開過會記在 bible-fsbar-open。 -->
+      <div class="font-size-bar fs-collapsed" role="group" aria-label="文字大小調整">
+        <div class="fs-bar-extra" id="fs-bar-extra">
         <span class="fs-bar-label">文字大小</span>
         <button type="button" class="fs-btn" onclick="adjustFontSize(-2)" aria-label="縮小字體">A-</button>
         <span id="fs-label" class="fs-bar-value">16px</span>
@@ -1674,6 +1695,9 @@ html.xmas .app-brand { padding-top: 28px;
           <option value="">🔊 讀：第一個譯本</option>
         </select>
         <button type="button" id="btn-speak-dl" class="fs-btn fs-speak-btn" onclick="shareVerseAudio()" aria-label="把畫面經文存成語音檔分享" title="把目前畫面的經文產生成語音檔（可下載或分享給別人聽）">⬇ 存語音</button>
+        </div>
+        <div class="fs-bar-pinned">
+        <button type="button" id="fs-bar-toggle" class="fs-btn fs-bar-toggle" onclick="toggleFontBar()" aria-expanded="false" aria-controls="fs-bar-extra" aria-label="展開朗讀與文字大小按鈕" title="展開或收合上面兩行（文字大小、朗讀、選譯本、存語音）">▲ 展開</button>
         <select id="speak-rate-bar" class="fs-speak-ver" onchange="setSpeakRate(this.value)" aria-label="朗讀速度" title="朗讀速度（英文會再自動放慢一些）">
           <option value="0.6">🐢 很慢</option>
           <option value="0.72">慢</option>
@@ -1681,6 +1705,7 @@ html.xmas .app-brand { padding-top: 28px;
           <option value="1">🐇 稍快</option>
         </select>
         <input id="fs-slider" type="range" min="10" max="40" step="1" value="16" oninput="setFontSize(this.value)" aria-label="文字大小滑桿">
+        </div>
       </div>
       <div class="app-header-actions"></div>
     </div>
@@ -2972,6 +2997,34 @@ function syncFontBarPad() {
 window.addEventListener('resize', syncFontBarPad);
 window.addEventListener('orientationchange', syncFontBarPad);
 requestAnimationFrame(syncFontBarPad);
+
+// v110(1213 使用者點名):手機底部列可收合——只留最後一行(收合鈕+朗讀速度+字級拉桿),
+// 「文字大小/朗讀」「譯本/存語音」兩行平常收起來,按「▲ 展開」才出現,再按「▼ 收合」收回去。
+// 預設收合(HTML 上先寫好 fs-collapsed);使用者的選擇記在這台裝置(偏好設定,不進備份)。桌機不受影響(樣式只在手機生效)。
+const FSBAR_KEY = 'bible-fsbar-open';
+function applyFontBarState(open) {
+  const bar = document.querySelector('.font-size-bar');
+  if (!bar) return;
+  bar.classList.toggle('fs-collapsed', !open);
+  const btn = document.getElementById('fs-bar-toggle');
+  if (btn) {
+    btn.textContent = open ? '▼ 收合' : '▲ 展開';
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.setAttribute('aria-label', open ? '收合朗讀與文字大小按鈕' : '展開朗讀與文字大小按鈕');
+  }
+  syncFontBarPad();   // 列的高度變了,內容底部留白跟著重算
+}
+function toggleFontBar() {
+  const bar = document.querySelector('.font-size-bar');
+  const open = !!bar && bar.classList.contains('fs-collapsed');   // 現在是收合 ⇒ 這一下要展開
+  applyFontBarState(open);
+  try { localStorage.setItem(FSBAR_KEY, open ? '1' : '0'); } catch(e) {}
+}
+(function restoreFontBarState() {
+  let open = false;
+  try { open = localStorage.getItem(FSBAR_KEY) === '1'; } catch(e) {}
+  applyFontBarState(open);
+})();
 
 // ====== 朗讀經文（Web Speech API：零音檔、可離線、免費；無語音時靜默 fallback） ======
 // 讀「目前分頁畫面上看得到」的經文：一般分頁取每節第一個譯本（多為和合本），
@@ -4460,11 +4513,17 @@ function renderVerseGroup(bid, chap, sec, ref, versionsToShow, textsMap, opts) {
   const rmeta = ordered.includes('rcuv') ? rcuvMetaFor(bid, chap, sec) : null;
   const headingHtml = (rmeta && rmeta.heading)
     ? `<div class="rcuv-heading">${escHtml(rmeta.heading)}</div>` : '';
+  // v110:標題拆成「書名」+「章:節」,章:節不會被切成「…」(樣式見 .vrt-split;兩段的文字接起來仍等於 ref)。
+  // 書名 6 個字以上(帖撒羅尼迦前書、後書)多掛 vrt-long,窄手機上字縮一點。ref 不是「書名 章:節」的樣子就照舊整段輸出。
+  const refM = /^(.*\S)\s+(\d+:\d+)$/.exec(ref);
+  const refTitleHtml = refM
+    ? `<span class="verse-ref-title vrt-split${refM[1].length >= 6 ? ' vrt-long' : ''}"><span class="vrt-book">${refM[1]}</span><span class="vrt-cv"> ${refM[2]}</span></span>`
+    : `<span class="verse-ref-title">${ref}</span>`;
   const links = fhlLinksHtml(bid, chap, sec);
   const copyBtn = opts.copyHandler
     ? `<button type="button" class="btn-copy-inline" data-copy-mode="read" onclick="event.preventDefault();event.stopPropagation();${opts.copyHandler}" title="複製目前所有勾選的經文（未勾選則依目前查詢範圍）">複製</button>`
     : '';
-  return `${headingHtml}<div class="verse-group" data-bid="${bid}" data-chap="${chap}" data-sec="${sec}"><div class="verse-header"><span class="verse-ref-title">${ref}</span><div class="verse-read-pick" onclick="event.stopPropagation()">${links}<a class="fhl-com-link" href="#" onclick="event.preventDefault();openNoteModal(${bid},${chap},${sec},'${ref}')" title="筆記與標記" aria-label="筆記與標記">📝</a>${copyBtn}<label class="verse-read-check"><span class="verse-read-check-label">勾選複製經文</span><input type="checkbox" class="read-pick-cb" aria-label="勾選複製經文"></label></div></div><div class="verse-translations ${parallelClass}">${trs}</div>${noteHtml}</div>`;
+  return `${headingHtml}<div class="verse-group" data-bid="${bid}" data-chap="${chap}" data-sec="${sec}"><div class="verse-header">${refTitleHtml}<div class="verse-read-pick" onclick="event.stopPropagation()">${links}<a class="fhl-com-link" href="#" onclick="event.preventDefault();openNoteModal(${bid},${chap},${sec},'${ref}')" title="筆記與標記" aria-label="筆記與標記">📝</a>${copyBtn}<label class="verse-read-check"><span class="verse-read-check-label">勾選複製經文</span><input type="checkbox" class="read-pick-cb" aria-label="勾選複製經文"></label></div></div><div class="verse-translations ${parallelClass}">${trs}</div>${noteHtml}</div>`;
 }
 
 const LAST_READ_KEY = 'bible-last-read';
@@ -8665,6 +8724,11 @@ try {
 (function () {
   // 最新的放最前面。改版只要在這裡插一筆。
   var APP_VERSIONS = [
+    {
+      "v": "v110",
+      "d": "2026-12-13",
+      "t": "手機最下面的綠色工具列可以收起來了:平常只留一行(朗讀速度和調字體大小的拉桿),經文可以多露出好幾行。要用「朗讀」「A- / A+」「選朗讀的譯本」「存語音」時,按左下角的「▲ 展開」就會出現;再按「▼ 收合」收回去,會記住你上次的選擇。另外修正:小螢幕手機上,帖撒羅尼迦前書、後書第 10 節以後的標題會被切成「…」、看不到是第幾節,現在章節數字一定看得到。電腦版畫面沒有變。"
+    },
     {
       "v": "v109",
       "d": "2026-12-06",
