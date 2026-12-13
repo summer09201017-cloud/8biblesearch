@@ -579,6 +579,15 @@ body {
   display:flex; align-items:center; gap:6px; flex-wrap:nowrap;   /* 0802 同 verse-header:全部同一行 */
 }
 .search-ref .search-ref-link { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* v110(1213 使用者拍板「直接做」):搜尋結果的標題也拆成「書名」+「章:節」,章:節永遠完整顯示。
+   書名放不下時不是變「…」,而是換成書卷簡稱(哥林多前書 13:13 → 林前 13:13):fitSearchRefs() 量實際寬度,
+   放不下的那幾筆替外層加 vrt-use-short。這樣尾巴的「前書/後書/上/下」不會被吃掉,分得出是哪一卷。 */
+.search-ref .search-ref-link.vrt-split { display:flex; align-items:baseline; text-overflow:clip; }
+.search-ref-link .vrt-book { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.search-ref-link .vrt-cv { flex:0 0 auto; white-space:pre; }
+.search-ref-link .vrt-short { display:none; }
+.search-ref-link.vrt-use-short .vrt-full { display:none; }
+.search-ref-link.vrt-use-short .vrt-short { display:inline; }
 .search-ref .verse-comment-link,
 .search-ref .fhl-com-link,
 .search-ref .btn-copy-inline,
@@ -1552,6 +1561,9 @@ body {
   cursor:pointer; font-family:inherit; white-space:nowrap;
 }
 .btn-ctx:hover { background:var(--tag-bg); }
+/* v110(1213 使用者拍板):400px 以下的窄手機,「⊕ 前後文」只留圖示 ⊕(展開後是 ⊖),位置讓給前面的章節標題。
+   320 寬時那一列塞了 註釋/筆記/前後文/複製/勾選,標題原本只剩 52px,每一卷都被切到看不到章節。 */
+@media (max-width:400px) { .btn-ctx .btn-ctx-label { display:none; } }
 .ctx-box {
   margin:8px 0 2px; padding:10px 12px; border:1px dashed var(--border);
   border-radius:10px; background:var(--bg2);
@@ -3492,7 +3504,7 @@ function toggleSearchContext(btn, bid, chap, sec) {
   const item = btn.closest('.search-result-item');
   const box = item ? item.querySelector('.ctx-box') : null;
   if (!box) return;
-  if (!box.hidden) { box.hidden = true; btn.textContent = '⊕ 前後文'; return; }
+  if (!box.hidden) { box.hidden = true; setCtxBtnLabel(btn, false); return; }
   const vers = sortedVers(activeVersions.length ? activeVersions : ['unv']);
   const ver = vers.find(v => bibleData[v]) || 'unv';
   const vInfo = VERSIONS.find(v => v.code === ver);
@@ -3511,8 +3523,40 @@ function toggleSearchContext(btn, bid, chap, sec) {
        <button type="button" class="btn btn-secondary btn-sm" style="margin-top:6px;" onclick="goToVerse(${bid},${chap},${sec})">開啟整章 →</button>`
     : `<div class="ctx-head">此譯本資料尚未載入，無法預覽（點「開啟此章」可直接閱讀）</div>`;
   box.hidden = false;
-  btn.textContent = '⊖ 收合';
+  setCtxBtnLabel(btn, true);
 }
+// v110:「前後文」鈕上的字包在 .btn-ctx-label 裡,窄手機(≤400px)只顯示圖示 ⊕/⊖,位置讓給章節標題;字藏起來時靠 aria-label 讓報讀軟體唸得出來
+function setCtxBtnLabel(btn, open) {
+  btn.innerHTML = open ? '⊖<span class="btn-ctx-label"> 收合</span>' : '⊕<span class="btn-ctx-label"> 前後文</span>';
+  btn.setAttribute('aria-label', open ? '收合前後文' : '展開前後文');
+}
+
+// v110:搜尋結果標題——書名放不下時換成書卷簡稱(樣式見 .search-ref-link.vrt-split 的說明)。
+// 量的是畫面上實際的寬度,所以螢幕多寬、字體多大都準;分頁藏起來時寬度是 0 量不出來,等它再顯示時(ResizeObserver)重量一次。
+let _bookShortMap = null;
+function bookShortName(bid, fallback) {
+  if (!_bookShortMap) { _bookShortMap = {}; BOOKS.forEach(b => { _bookShortMap[b.bid] = b.chineses; }); }
+  return _bookShortMap[bid] || fallback || '';
+}
+function fitSearchRefs() {
+  const box = document.getElementById('results-search');
+  if (!box) return;
+  const els = box.querySelectorAll('.search-ref-link.vrt-split');
+  if (!els.length) return;
+  els.forEach(el => el.classList.remove('vrt-use-short'));                 // 先全部還原成全名
+  const tooLong = [];
+  els.forEach(el => { const b = el.firstElementChild; if (b && b.scrollWidth > b.clientWidth + 0.5) tooLong.push(el); });   // 一起量
+  tooLong.forEach(el => el.classList.add('vrt-use-short'));               // 放不下的才換簡稱
+}
+(function watchSearchRefs() {
+  const box = document.getElementById('results-search');
+  if (!box) return;
+  let raf = 0;
+  const later = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; fitSearchRefs(); }); };
+  window.addEventListener('resize', later);
+  window.addEventListener('orientationchange', later);
+  if ('ResizeObserver' in window) { try { new ResizeObserver(later).observe(box); } catch (e) {} }
+})();
 
 // ── Strong's 原文編號 core（正本在 skill fhl-bible-api/assets/strongs-core.js,勿就地改;
 //    貼上時去掉 export 關鍵字=tts-fix 同法。v88:註釋內 SNG/SNH 點了就地展開中文字義)──
@@ -4961,10 +5005,11 @@ function doSearch() {
       
       return `<div class="search-result-item" data-idx="${idx}">
         <div class="search-result-main">
-        <div class="search-ref"><span class="search-ref-link" onclick="goToVerse(${v.bid},${v.chap},${v.sec})" title="開啟此章閱讀此節">${refStr}</span>${srLinks}<a class="fhl-com-link" href="#" onclick="event.preventDefault();event.stopPropagation();openNoteModal(${v.bid},${v.chap},${v.sec},'${refStr}')" title="筆記與標記" aria-label="筆記與標記">📝</a><button type="button" class="btn-ctx" onclick="event.preventDefault();event.stopPropagation();toggleSearchContext(this,${v.bid},${v.chap},${v.sec})" title="不跳頁,在這裡展開這節的前後幾節">⊕ 前後文</button><button type="button" class="btn-copy-inline" data-copy-mode="search" onclick="event.preventDefault();event.stopPropagation();copyPickedSearchVerses()" title="複製目前所有勾選的經文">複製</button><label class="search-result-check" onclick="event.stopPropagation()" title="勾選此節（用於批次複製/分享）"><input type="checkbox" class="search-pick-cb" aria-label="選取此節"></label></div>${trs}${noteHtml}<div class="ctx-box" hidden onclick="event.stopPropagation()"></div></div></div>`;
+        <div class="search-ref"><span class="search-ref-link vrt-split" onclick="goToVerse(${v.bid},${v.chap},${v.sec})" title="開啟此章閱讀此節"><span class="vrt-book"><span class="vrt-full">${v.bookName}</span><span class="vrt-short">${bookShortName(v.bid, v.bookName)}</span></span><span class="vrt-cv"> ${v.chap}:${v.sec}</span></span>${srLinks}<a class="fhl-com-link" href="#" onclick="event.preventDefault();event.stopPropagation();openNoteModal(${v.bid},${v.chap},${v.sec},'${refStr}')" title="筆記與標記" aria-label="筆記與標記">📝</a><button type="button" class="btn-ctx" onclick="event.preventDefault();event.stopPropagation();toggleSearchContext(this,${v.bid},${v.chap},${v.sec})" title="不跳頁,在這裡展開這節的前後幾節" aria-label="展開前後文">⊕<span class="btn-ctx-label"> 前後文</span></button><button type="button" class="btn-copy-inline" data-copy-mode="search" onclick="event.preventDefault();event.stopPropagation();copyPickedSearchVerses()" title="複製目前所有勾選的經文">複製</button><label class="search-result-check" onclick="event.stopPropagation()" title="勾選此節（用於批次複製/分享）"><input type="checkbox" class="search-pick-cb" aria-label="選取此節"></label></div>${trs}${noteHtml}<div class="ctx-box" hidden onclick="event.stopPropagation()"></div></div></div>`;
     }).join('');
 
     div.innerHTML = statsHtml + html + searchActionsFooterHtml();
+    fitSearchRefs();   // v110:標題放不下整個書名的那幾筆換成簡稱
     if (bar) bar.hidden = false;
   } catch (err) {
     if (bar) bar.hidden = true;
@@ -8727,7 +8772,7 @@ try {
     {
       "v": "v110",
       "d": "2026-12-13",
-      "t": "手機最下面的綠色工具列可以收起來了:平常只留一行(朗讀速度和調字體大小的拉桿),經文可以多露出好幾行。要用「朗讀」「A- / A+」「選朗讀的譯本」「存語音」時,按左下角的「▲ 展開」就會出現;再按「▼ 收合」收回去,會記住你上次的選擇。另外修正:小螢幕手機上,帖撒羅尼迦前書、後書第 10 節以後的標題會被切成「…」、看不到是第幾節,現在章節數字一定看得到。電腦版畫面沒有變。"
+      "t": "手機最下面的綠色工具列可以收起來了:平常只留一行(朗讀速度和調字體大小的拉桿),經文可以多露出好幾行。要用「朗讀」「A- / A+」「選朗讀的譯本」「存語音」時,按左下角的「▲ 展開」就會出現;再按「▼ 收合」收回去,會記住你上次的選擇。另外修正兩處看不到章節的地方:(一)小螢幕手機上,帖撒羅尼迦前書、後書第 10 節以後的標題會被切成「…」、看不到是第幾節,現在章節數字一定看得到。(二)關鍵字搜尋的結果,小螢幕手機上每一筆的標題原本只剩兩三個字;現在「⊕ 前後文」鈕在小螢幕只留「⊕」,位置讓給章節,書名太長放不下時會自動改用簡稱(例:哥林多前書 13:4 顯示成「林前 13:4」)。電腦版畫面沒有變。"
     },
     {
       "v": "v109",

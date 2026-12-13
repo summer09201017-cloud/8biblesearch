@@ -32,7 +32,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   - **⬆ 回頂鈕沒動**:它本來就疊在底部列右邊(會蓋住拉桿最右邊一小段);收合後它有一半露在列的上方。使用者沒點名,不要自己搬。
 - **節標題(`.verse-ref-title`)**:`renderVerseGroup()` 把 `ref` 拆成 `<span class="vrt-book">書名</span><span class="vrt-cv"> 章:節</span>`(外層多 class `vrt-split`;兩段文字接起來仍等於原本的 `ref`)。`.vrt-cv` 不縮、`.vrt-book` 放不下才變「…」⇒ **章:節一定看得到**。書名 6 個字以上(只有帖撒羅尼迦前書、後書)多掛 `vrt-long`,400px 以下字級 0.88rem→0.8rem,320 寬才放得下整個書名。整列仍是同一行(見下面 `verse-header` 一節,2026-08-02 使用者要求)。
   - 根因:320 寬時標題只有 124px,「帖撒羅尼迦前書 5:14」要 130px,差 6px ⇒ 兩位數的節(5:10 起 19 節)整段「章:節」被「…」吃掉;一位數的節剛好放得下。
-- **還沒修、要先問使用者**:關鍵字搜尋結果的標題(`.search-ref-link`)在 320 寬只剩 52px,**每一卷**都被切(「約翰福音 3:16」顯示成「約翰…」)——因為那一列多一顆「⊕ 前後文」。這是 v110 之前就有的,v110 沒動;要修得動那一列的版面(例:窄螢幕把「前後文」縮成圖示),先給使用者看改前改後再做。
+- **關鍵字搜尋結果的標題(`.search-ref-link`)**——同一天稍後修的。v109 在 320 寬時標題只剩 52px,**每一卷**都被切(「約翰福音 3:16」顯示成「約翰…」),因為那一列多一顆「⊕ 前後文」。Claude 提議「窄手機把『⊕ 前後文』縮成只剩『⊕』,位置讓給章節」,使用者回「直接做,上線」(沒有先看這一項的改前改後圖)。做了三件:
+  - 400px 以下 `.btn-ctx` 只留圖示:鈕上的字包在 `.btn-ctx-label`,窄螢幕 `display:none`;`toggleSearchContext()` 改由 `setCtxBtnLabel()` 換字(⊕ 前後文 ↔ ⊖ 收合)並更新 `aria-label`。320 寬標題因此從 52px 變 93px、360 寬從 92px 變 133px;412 寬以上與電腦版不變。
+  - 標題同樣拆成 `.vrt-book` + `.vrt-cv`(章:節不縮)。`.vrt-book` 裡同時放全名 `.vrt-full` 與簡稱 `.vrt-short`(`bookShortName()`,取 `BOOKS[].chineses`)。**這是 Claude 自己加的、使用者沒有逐字點名**:只縮成「…」的話,「哥林多… 13:4」「撒母耳… 17:4」分不出前書後書、上下卷,所以放不下時改顯示簡稱(林前 13:4、撒上 17:4、帖前 5:14)。使用者若不喜歡簡稱,拿掉 `fitSearchRefs()` 的呼叫就回到「書名變 …、章:節仍在」。
+  - `fitSearchRefs()`:先全部還原成全名 → 量 `.vrt-book` 的 `scrollWidth > clientWidth` → 放不下的那幾筆替 `.search-ref-link` 加 `vrt-use-short`。在 `doSearch()` 塞完結果後呼叫一次;另由 `watchSearchRefs()` 掛視窗 `resize`/`orientationchange` 與 `#results-search` 的 `ResizeObserver`(分頁藏起來時寬度是 0 量不出來,再顯示時重量)。
+  - 2026-12-13 實量(改前 → 改後,被切的筆數):320 寬「歌利亞」9 → 0(8 筆換簡稱)、「神愛世人」1 → 0(全名)、「愛是恆久忍耐」1 → 0(林前);360 寬「歌利亞」8 → 0(全名);換分頁回來、橫放再直放都會重量。讀經分頁的節標題**沒有**簡稱這一套(320 寬已放得下全名),放不下時仍是書名變「…」。
 - 驗法(Playwright,`serviceWorkers:'block'`、擋掉非本機請求):開頁前在 localStorage 放 `bible-seen-welcome=1`、`bible-verse-px=13`、`bible-last-read={bid:52,chap:5,secStart:1,secEnd:200}`,寬 320;量 `.verse-ref-title`(與它的子元素)`scrollWidth > clientWidth` 的個數要是 0、`.font-size-bar` 高度、按 `#fs-bar-toggle` 後重新整理狀態要留著。
 
 ## What this project is
