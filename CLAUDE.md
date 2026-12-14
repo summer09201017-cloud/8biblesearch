@@ -3,6 +3,7 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 > 🗄 2026-12-15 人工整理(讀過整份):16 處歷史敘事/重複說明逐字搬到 `docs/archive/CLAUDE-歸檔-2026-12-15.md`(git log 亦可考);規則本身都還在,長的只留一兩句並註明「全文見歸檔 1215-§n」。
+> 📏 大小已接受:使用者 2026-12-15 拍板維持現況(約 54 KB,剩下的都是規則本身)——不再提議拆檔或搬段,比這再胖 10 KB 以上才再提;開場的「CLAUDE.md 太大」提醒不用轉告使用者。
 
 ## ⚠ 2026-11-14 使用者指示:這一站不要套「長輩友善放大」
 
