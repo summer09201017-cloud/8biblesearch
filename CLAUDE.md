@@ -2,11 +2,11 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+> 🗄 2026-12-15 人工整理(讀過整份):16 處歷史敘事/重複說明逐字搬到 `docs/archive/CLAUDE-歸檔-2026-12-15.md`(git log 亦可考);規則本身都還在,長的只留一兩句並註明「全文見歸檔 1215-§n」。
+
 ## ⚠ 2026-11-14 使用者指示:這一站不要套「長輩友善放大」
 
-- 2026-11-13 的 v105(經文預設字 19px、手機按鈕/分頁/下拉放大、頁尾版本列、匯入確認、部署改發 `.deploy/`)沒有先給使用者看過就上線。
-  他在自己手機上看到分頁與底部列各被撐成三行、搜尋與結果只剩約三成畫面(他的字級設得很小),決定**整版退回 v104**。
-- 2026-11-14 已退回:線上用 Netlify 把 2026-09-27 那一次發布重新設為正式版(沒有重新建置);repo 以 `cac84a4` 還原 `c44afcc`、`eeafdfb`,內容與 `d61c2fd` 逐檔相同。
+- （v105 放大版沒先給使用者看過就上線、他看自己手機覺得太擠後整版退回 v104 的經過與還原 commit 細節,見歸檔 1215-§1。）
 - **以後不要再對這一站做放大字級、放大按鈕、改版面這類改動,除非使用者自己點名要。** 要動任何他看得到的地方,先把「會改到哪些畫面」列給他看、他點頭再做。
 - **頁尾版本號刻意不做**(2026-11-29 使用者看過改前改後截圖後說「不改」):這站已有頁尾「改版簡歷・看看前幾版做了什麼」鈕(點開是每一版的更新紀錄)和開頁時右下角 10 秒淡出的版號,不另外在頁尾寫「版本 vN(日期)」。上新功能時照舊在改版簡歷最上面加一條白話、SW 版號 +1。
 
@@ -17,7 +17,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **聖誕樣式包在 `@media screen` 裡**(v107,使用者 2026-12-03 說「換」):列印時不套用,印出來的標題列跟平常一樣。以後加聖誕樣式也要放在限螢幕的 `@media` 裡,部署閘門會逐條檢查。
 - **沒網路時也要有裝飾(v108,2026-12-03)**:`sw.js` 的 fetch 段有接 `/season.js`(網路優先;斷網時交出預先快取那一份)。v106、v107 只把它放進 `SHELL`、fetch 段沒接 ⇒ **存了不讀**:斷網重開時 `<head>` 那支載不到,頁面照開但變回平常的樣子。**以後往 `SHELL` 加東西,fetch 段也要接**——閘門第 7 段會把 sw.js 真的跑起來(假快取、假網路:安裝 → 斷網 → 逐項要),交不出來就紅。
 - 測試都在部署閘門 `scripts/validate-deploy.mjs` 第 6 段(日期邊界、視窗與文件事件表分開的假環境、定時重判、預覽參數、列印)與第 7 段(斷網重開)。列印那條:外層 `@media` 逗號分開的每一支都要以 `screen` 開頭(`screen, all`、`not screen` 都不算),選擇器只要帶 `.xmas` 就檢查;主樣式表以外(別的 `<style>` 或程式裡)出現 `.xmas` 直接紅——**聖誕樣式一律放主樣式表**。2026-12-03 故意改壞 22 種都會紅。
-- 2026-12-03 用 `/peer-review` 請別家審 v107(GPT 回 9 條;Gemini 照預設的思考深度兩次都沒回來,加 `--effort low` 才在 25 秒內回 4 條):成立 5 條已修(上面的斷網〔兩家都指到〕、列印檢查三條、預覽參數測試);**不成立 5 條別再改**——①`classList.toggle` 第二個參數舊瀏覽器不認(兩家都提):只有 IE11 那一級,本站主程式用了箭頭函式與 async,在那些瀏覽器本來就跑不起來 ②沒有 `URLSearchParams` 的瀏覽器預覽參數失效:預覽是給我們自己看的,退回照日期是安全的 ③假環境不准 `visibilitychange` 綁在視窗上:刻意的,腳本整支照抄正本、正本綁在文件上 ④定時重判允許到十分鐘:刻意留的寬限 ⑤先刪註解再刪字串可能吞掉規則:主樣式表 110 個字串沒有一個含註解記號。
+- 2026-12-03 用 `/peer-review` 請別家審 v107:成立 5 條已修(斷網、列印檢查三條、預覽參數測試);**不成立 5 條別再改**——①`classList.toggle` 第二參數舊瀏覽器(IE11)不認:本站已用箭頭函式/async,那些瀏覽器本來就跑不了 ②沒有 `URLSearchParams` 時預覽參數失效:退回照日期是安全的 ③假環境 `visibilitychange` 綁窗不綁文件:刻意照抄正本 ④定時重判寬限到十分鐘:刻意留的 ⑤先刪註解再刪字串怕吞規則:主樣式表 110 個字串都沒註解記號。(兩家完整回覆與分數見歸檔 1215-§2)
 - 真瀏覽器驗法:本機 `python -m http.server`,Playwright 開新 context(`serviceWorkers:'block'`、攔掉統計與外部請求),`page.clock.install` 設到 1/6 23:59:30 開頁、`clock.runFor(90000)` 後裝飾要自己消失;`emulateMedia({media:'print'})` 時 `?xmas=1` 與 `?xmas=0` 的標題列留白、背景要相同。
 - 斷網重開的真瀏覽器驗法:本機伺服器的回應標頭要跟 Netlify 一樣(`Cache-Control: public,max-age=0,must-revalidate` + ETag),不要用 `python -m http.server`(它不帶這個標頭,瀏覽器可能拿自己的快取頂上,毛病不一定重現)。新 context **不擋** Service Worker:開頁 → 等 SW 接管 → 重新整理一次 → `context.setOffline(true)` → 再重新整理,`<html>` 要有 `xmas`、`window.isXmasSeason` 要在、不能有載入失敗的請求。本機網址不會送統計。
 
@@ -51,60 +51,31 @@ Production translations（**9 本離線** + **1 本線上** = 10）:
 
 **完整、會更新的「已完成 vs 真正待做」清單見 `roadmap.md`（單一真相）。** 交接快照見 `讀我-HANDOFF.txt`。
 
-最近一輪 (2026-09-27，agape250 機) 新增——**關鍵字搜尋兩修：頓號分隔（v103）＋查無結果相近詞提示（v104）**，皆已部署上線並線上驗過：
-- 🔍 **v103**：`parseSearchTokens` 分隔符加上頓號「、」與半形/全形分號（原本只有空白/逗號，「拿八、大衛」整串當一個 token 永遠查無結果——使用者截圖回報）。placeholder 與 💡 提示同步。
-- 🔎 **v104**：查無結果 → 「找不到『X』，你是不是要找：」最多 6 顆標籤（標節數、點了就換詞重搜）。實作在 index.html 的 `// ====== NEAR-WORDS BEGIN/END` 區塊：
-  候選＝同長度只差一字，掃已載入的離線譯本；排序四訊號依序＝**同音且 ≥2 節優先 → 去虛字/稱謂字假詞 → 去長詞碎片 → 節數**。
-  ★ 純節數排序實測會漏掉「拿八」「查出」（被拿單/拿著/趕出/發出擠掉），所以才加同音表——**改排序前先對真實資料量，別憑直覺**。
-  讀音表 `data/readings.json`（74KB；不是譯本，部署閘門對賬自動略過）由 `scripts/gen-readings.mjs`（pinyin-pro，建置時跑一次）產生，**只在查無結果時延遲 fetch**，走 SW 的 data 快取優先；載不到就退回不看同音，功能不壞。
-  多關鍵字湊不到同一節 → 各詞「單搜」標籤；換詞只換打錯的 token。`_nearWordsSeq` 防連搜兩次舊提示疊上。
+最近一輪 (2026-09-27) 加的查無結果相近詞提示,設計與排序規則已整段寫進 index.html `// ====== NEAR-WORDS BEGIN` 區塊註解(約行 2794 起):最多 6 顆候選、標節數、點了就換詞重搜;讀音表 `data/readings.json` 由 `scripts/gen-readings.mjs`(pinyin-pro)產生,只在查無結果時延遲 fetch,載不到就退回不看同音。搜尋分隔符含頓號「、」(`parseSearchTokens`)。(原文見歸檔 1215-§3)
 - ⚠ 動 index.html 用 anchored 補丁時：檔案是 **LF/CRLF 混用**（2684 行起帶 \r），多行錨點要用 `\r?\n` 比對，否則 0 命中。
 - 驗法：node 抽正式 NEAR-WORDS 區塊對 `data/unv.json` 跑錯字例子（模西→摩西、撒母爾→撒母耳、尼西米→尼希米、保罗→保羅）＋ Playwright 真瀏覽器（本機 `python -m http.server`）＋ `validate-deploy --selftest`。
   ⚠ 試提示時別用「拿巴」（其實有 28 節＝巴拿巴）、「察出」（2 節）、「亞比孩」（真名，5 節）。
 
-前一輪 (2026-08-14，HFP 機) 新增——**第 10 本譯本：和修本（線上）**：
-- 📖 **v92 和修本（和合本2010, `rcuv`）**：信望愛 `qb.php?version=rcuv` **逐章即時查**。
-  **刻意不打包**進 `data/`：`abv.php` 對 rcuv 標 `candownload=0`（不可下載離線資料庫），
-  且 `https://bible.fhl.net/json/` 明載「有些譯本僅授權給信望愛站使用…請勿任意使用」
-  ⇒ 走查詢導流，不重新散布經文。（順帶查到 `ncv`/`esv` 也是 `candownload=0` 而目前仍打包在
-  `data/`——**待使用者決定**，別擅自改。`unv`/`lcc`/`kjv`/`asv`/`web`/`bbe` 是 `candownload=1`。）
-- 🧱 **資料落點刻意分兩處**（這是整個功能的關鍵設計，改動前必懂）：
-  `bibleData.rcuv[bid][chap][sec]` = **純淨經文字串**（不含 `[n]` 標記）→ 於是 `getLocalVerse` /
-  `getLocalChapter` / 複製 / 朗讀 / 字級對比**全部自動吃到乾淨版**；
-  `rcuvMeta[bid][chap][sec]` = `{heading, notes:[{pos,body}]}`，**只有 renderer 會讀**。
-  ⇒「朗讀一律唸乾淨版、複製不帶註腳編號」是**結構保證**，不是靠每個呼叫端記得處理。
-- 🔖 **段落標題外提**：rcuv 節文內嵌 `<h2>…</h2>`，留在句子裡會在中間爆出大標題 ⇒ 提到該節之上
-  （`.rcuv-heading`）。**註腳可點開**：`( [3.16] 或譯…)` 抽成上標 `[n]` 按鈕，點開在該節下方展開。
-- 🩹 **v93 修 v92 的隱形地雷**：註腳佔位符原本寫成**字面 NUL 位元組**而非 `'\0'` 轉義，
-  等於把 2 個 U+0000 烤進 `index.html`（功能正常、已上線，但原始碼裡完全看不見）。
-  ★ 抓到它的是「同一份程式抄進 7bible 後 `git diff` 顯示 `- -`（binary）」——
-  **git 的 binary 判定只掃前 8000 位元組**，index.html 的 NUL 在 offset ~133,700 處所以躲過了，
-  4KB 的 `rcuv-core.js` 藏不住。⇒ **大檔比小檔更容易藏住同一個病，體積本身就是偽裝。**
+前一輪 (2026-08-14) 加的第 10 本譯本 **和修本(rcuv)**:為什麼線上查詢不打包、資料分兩處存(`bibleData.rcuv` 純淨經文 vs `rcuvMeta` 標題/註腳)的設計理由,已整段寫進 index.html 行 2571 起的註解,改動前先讀那裡。⚠ **待使用者決定、別擅自改**:`ncv`/`esv` 其實也是 `candownload=0`(不可下載離線)但目前仍打包進 `data/`,要不要比照 rcuv 改線上查詢,使用者還沒拍板。(原文見歸檔 1215-§4)
+- 🩹 v93 修 v92 的隱形地雷(註腳佔位符曾是字面 NUL 位元組而非 `'\0'` 轉義,git binary 判定只掃前 8000 位元組所以躲過):抓蟲經過見歸檔 1215-§5;現行規則見下方「和修本(rcuv)線上譯本」節。
 - ⚠ **界線（畫面上都有明示，別默默拿掉）**：①**全文搜尋不含線上譯本**（手上只有讀過的章，不是全本）；
   只勾和修本時說「無法做全文搜尋」而**不是**騙人的「查無結果」。②取失敗時該章**不排出和修本列**
   ＋顯示失敗橫幅＋重試鈕——**不可**讓它退化成每列「（此版本無此節經文）」，那句話是騙人的
   （經文存在，是我們沒取到）。③**字級對比（`DIFF_VERSIONS`）這輪未接和修本**。
-- 🧰 跨專案沉澱：`rcuv-core.js` 正本進 skill `fhl-bible-api/assets/`（7bible 用 ES module 版，
-  本站是去 `export` 貼進 index.html 的同一份邏輯）。
 
 最近一輪 (2026-07-19，agape250 機) 新增——**白屏事故閉環＋部署閘門**：
-- 🚨 **白屏事故與修復**：play-stats beacon 批次（別台機器 push）把 snippet 插進 `buildNotesPrintHtml()` 模板字串（字串裡含完整 `</body></html>`），未跳脫的 `</script>` 提早關閉主腳本 → 整站 JS 變頁面文字。已移到真正頁尾獨立 `<script>`（`window.psPing`＋`ps-last-8biblesearch` 10 分去重）。**教訓：對本 repo 注入頁尾程式必須錨定「檔案最後一個 `</body>`」＋逐塊驗證。**
-- 🛡 **部署閘門 v2**：`scripts/validate-deploy.mjs`，netlify.toml `[build].command = "node scripts/validate-deploy.mjs --selftest"`——失敗＝部署失敗、線上維持前一版。檢查：真兇 fixture 自測（`tests/fixtures/broken-20260719-whitescreen.html`）／內嵌 JS 逐塊 `new Function`／列印模板完整性／衝突標記／`data/*.json` 完整性／**VERSE_COUNTS↔資料逐格一致**／SW+manifest。本機另有全域 pre-push hook（skill `deploy-gate`）。**改了閘門本身要跑 `--selftest` 且故意弄壞測一次。**
-- 🐛 **VERSE_COUNTS 修正**：手抄常數錯 43+ 格（民數記漏第 9 章→後 27 章位移、箴言漏 10 章、撒上 20/23/24、林前 16）。已改「9 譯本資料檔最大值」程式化重生成（約 7:53 和合本 52 節、他版 53 節——取最大）。**別手改這條常數；要更新就從 data/ 重生成，閘門會逐格對賬。**
+- 🚨 白屏事故(2026-07-19,已修復):教訓——對本 repo 注入頁尾程式必須錨定「檔案最後一個 `</body>`」＋逐塊驗證,部署閘門 `scripts/validate-deploy.mjs` 已把這條連同真兇 fixture 一起守住。(事故經過見歸檔 1215-§7)
+- 🛡 部署閘門 `scripts/validate-deploy.mjs`(netlify.toml build command 帶 `--selftest`;本機另有全域 pre-push hook `deploy-gate`)——檢查項目見該檔開頭註解與下方「Common commands」。**改了閘門本身要跑 `--selftest` 且故意弄壞測一次。**(v2 由來見歸檔 1215-§8)
+- 🐛 `VERSE_COUNTS` 是「9 譯本資料檔逐章最大值」程式化重生成。**別手改這條常數;要更新就從 data/ 重生成,閘門會逐格對賬。**(手抄常數曾錯 43+ 格的事故經過見歸檔 1215-§9)
 - 📑 分頁順序改為：閱讀／搜尋／**📖 足跡**／快速查詢／筆記／📊 對讀／設定。
-- 🏆 **讀完一卷書里程碑**：`recordChapterRead()` 落帳後呼叫 `checkBookMilestone(bid)`——該卷全部章都讀過且沒慶祝過 → 中心爆彩帶（`celebrateConfetti`，零相依、尊重 reduced-motion、自清）＋toast。**完成判定永遠從 readingLog 現算**（`isBookComplete`）；`bible-book-milestones` 只記「慶祝過沒」。啟動/匯入/雲端還原/快照還原都跑 `backfillBookMilestones()` 靜默補記號（彩帶只留給讀完當下）。（⚠ 0809 使用者拍板拿掉「清除全部足跡」鈕＋函式＝不清除路線，「清除時連同清掉」的行為已不存在。）足跡分頁：🏆 統計卡＋金色 chips＋「還差 N 章」前 3＋地圖書名掛 🏆。
-- 📤 **足跡月報分享卡**：足跡分頁「📤 產生本月讀經卡」→ `buildMonthCardCanvas()` 畫 1080×1440 PNG（統計四格＋本月日曆熱圖＋熱區前 3＋金句**詩 119:105 已 cuv 核對**——換金句必先 lookup）→ `#share-card-modal` 預覽＋Web Share（不支援退下載）。固定亮色不隨主題；**圓角用 `_cardRR` 手繪 path，別用 `ctx.roundRect`（舊 iOS Safari 沒有）**。SW **v63**。
-- 🧰 跨專案沉澱：skill `deploy-gate`（閘門範式＋全域 hook）、skill `bible-ref-kit`（66 卷表＋1189 章節數＋參照解析，抽自本 repo）、cuv MCP **v1.2.0**（+`parse_ref`/`search`）。
+- 🏆 讀完一卷書里程碑(`checkBookMilestone`/`celebrateConfetti`/`backfillBookMilestones`):規則已併入下方 localStorage 表 `bible-book-milestones` 一列(含 0809 使用者拍板「不清除路線」的決定),函式細節見 index.html 行 5335 起註解。足跡分頁另有 🏆 統計卡/金色 chips/「還差 N 章」前 3。(原文見歸檔 1215-§10)
+- 📤 足跡月報分享卡:足跡分頁「📤 產生本月讀經卡」→ `buildMonthCardCanvas()` 畫 1080×1440 PNG(固定亮色不隨主題)→ `#share-card-modal` 預覽＋Web Share(不支援退下載)。金句核對與圓角畫法的規則見 index.html 行 5413 起註解(換金句必先 cuv lookup;圓角別用 `ctx.roundRect`)。(原文見歸檔 1215-§11)
 
-上一輪 (2026-07-04，agape250 機) 新增：
-- 🔊 **朗讀改進三件套**（機器味＋破音字，函式都在朗讀區塊）：①**選聲排序** `rankZhVoices()/_scoreZhVoice()`——Edge Natural 神經語音 > Google 國語 > 傳統 SAPI，zh-TW 優先；設定頁新卡「🔊 朗讀聲音」（`#speak-voice-sel` 下拉＋▶ 試聽 `previewSpeakVoice()`，存 `bible-speak-voice`，`''`＝自動）。②**斷句抑揚** `chunkClauses()`——主要標點切短句逐句唸（問句尾音升 pitch+0.1、感嘆 +0.06、末句 rate−0.05 收尾），`_speakQueue` 由「字串陣列」改為 `{text,lang,pitch,rate}` 物件陣列（改 `_speakNext`/`toggleReadAloud` 時注意）。③**破音字同音替換** `toSpeakable()`＋`TTS_PHRASES` 字典（行傳→行撰、便→變雅憫、供物→貢物…）——**只影響唸給引擎的字串，絕不動畫面經文**；牧者回報唸錯的詞就加一條（先耳朵驗收）。正本心法在 skills 合輯 `web-speech-scripture/assets/tts-fix.js`。SW **v58**。
+上一輪 (2026-07-04) 加的朗讀改進三件套(選聲排序 `rankZhVoices()`/斷句抑揚 `chunkClauses()`/破音字同音替換 `toSpeakable()`+`TTS_PHRASES`)——函式與心法註解見 index.html 行 3057 起、skill `web-speech-scripture/assets/tts-fix.js`。**只影響唸出來的字串,絕不動畫面經文**;牧者回報唸錯的詞就加一條 `TTS_PHRASES`(先耳朵驗收)。(原文見歸檔 1215-§13)
 
 上一輪 (2026-07-03，在 HFP 那台) 新增：
 - 📖 **讀經足跡**（新分頁，排第 4 格）：查了就自動打卡。誠實性規則與實作細節見下方「讀經足跡」架構節——**改動前必讀**，尤其 `_autoQueryEnabled` 閘門與 dwell timer 兩個防灌水機制。
 - 🔗 **「啟動時自動連結 Google」開關**（`bible-auto-relink`，預設開）：見下方 Connection persistence 節。
-- 📑 分頁順序：足跡與對讀比較對調。SW 目前 **v57**。
-- 🧰 跨專案沉澱：skill `reading-footprint`（skill 合輯 repo 已有）。
-- ⚠ 本機路徑（HFP 那台）：正本 clone 在 `C:\Users\HFP\Downloads\hfpc\8biblesearch`；桌面舊交接資料夾 `聖經查詢CUR-交接-2026-06-29` **比遠端舊，別用**。
 
 上一輪 (2026-06-29) 新增，動程式碼前請先知道這些已存在：
 - 🔊 **朗讀經文** (Web Speech API)：讀「目前分頁畫面上可見」的經文，連續逐節、中英依文字自動選語音 (zh-TW/en)、無語音時靜默 fallback、切分頁自動停。函式 `initSpeech / toggleReadAloud / _gatherVisibleVerses / stopReadAloud`，按鈕 `#btn-speak` 在 `.font-size-bar`。
@@ -214,7 +185,7 @@ Read / Search / Quick-lookup all build a `verseMap` keyed by `chap:sec`, then re
 The inline 📋 button label is **dynamic**: it shows 「📋 複製 N 節」when N > 0 verses are checked in the same area, and 「📋 勾選後複製」when N = 0. Each button has a `data-copy-mode="read"` or `"search"` attribute so `updateCopyButtonCounts(mode)` can find them. Counts update via delegated `change` listeners on `#results-read` / `#results-search`. Programmatic toggles (`toggleAllReadPicks`, `toggleAllSearchPicks`) call `updateCopyButtonCounts(mode)` explicitly because setting `checked` in JS does not fire `change`.
 
 ### `verse-header` row layout
-**(2026-12-13 更正:這一段原本寫「`flex-wrap:wrap`、窄螢幕折成兩行是刻意的」,那是 2026-08-02 以前的做法。程式從 0802 起就是 `flex-wrap:nowrap`——使用者點名「章節+註釋+筆記+複製+勾選全在同一行,不要折成兩行」,以 `.verse-header` 那條樣式的註解為準。窄螢幕時是標題縮短、右邊那串控制項不換行;v110 起標題拆成書名+章:節,只縮書名。下面英文保留作歷史,其中「wraps to a second line」已不成立。)** A `flex-wrap:wrap` row: book+chapter ref on the left, then the right-side action cluster `📖註釋 / 📝筆記 / 📋複製 / ☑勾選` (in that order) inside `.verse-read-pick`. On wide screens or short refs both stay on one line; on narrow screens or with long book names (e.g. 撒迦利亞) the cluster wraps to a second line — this is intentional and replaces an earlier `nowrap` design where 📝 筆記 visually overlapped 📖 註釋. Keep all four actions in the right cluster (don't put 📖 註釋 inside `.verse-ref-title` again — `text-overflow:ellipsis` can't truncate `<a>` children, and the layout breaks). On mobile the verse-read-check label is also hidden via CSS to keep the cluster compact.
+`.verse-header` 是 `flex-wrap:nowrap`(2026-08-02 使用者點名「章節+註釋+筆記+複製+勾選全在同一行,不要折成兩行」;CSS 規則的註解在 index.html 行 299 起,v110 的書名/章節拆分更新也在那裡)。右側動作群 `📖註釋 / 📝筆記 / 📋複製 / ☑勾選`(`.verse-read-pick`)固定順序;**不要**把 📖 註釋放回 `.verse-ref-title` 裡(`text-overflow:ellipsis` 截不到 `<a>` 子元素,版面會壞)。手機上 `.verse-read-check` 的文字標籤另外用 CSS 藏起來維持群組緊湊。(這裡原本寫反過,2026-12-13 的修正說明見歸檔 1215-§15)
 
 ### Translation visibility
 - `VERSIONS[].hideInUi: true` — never appears as a toggle pill or in the order list, but data is still loadable if some other path activates it. (No version currently uses this; WEB used to be hidden but is now visible at the end of the order.)
@@ -390,7 +361,7 @@ Where backups actually live: in the linked Google account's `drive.appdata` (a h
 
 ### Service Worker (`sw.js`)
 - `CACHE_NAME = 'bible-multi-vN'` — **bump N when shipping any change to `index.html`, `manifest.webmanifest`, or icons**, otherwise installed PWA users keep the stale shell.
-- `SHELL` **must not list `/index.html`** (0914, v101): fleet-wide fix for "installed app opens to ERR_FAILED" — Cloudflare sites 308 `/index.html`→`/` and a cached redirected response is rejected by the browser on navigation. Netlify has no such 308, but the same rule applies: shell is cached under `/` only (`put('/')` guarded by `ok && !redirected`), fallback `caches.match('/')`, `addAll` → per-item `add().catch()`. Patch: skills repo `static-pwa-ship/patches/patch-sw-index.mjs` (no `--cf` on Netlify).
+- `SHELL` **must not list `/index.html`** (0914, v101): fleet-wide fix for "installed app opens to ERR_FAILED"。完整理由(Cloudflare 308 轉址、`redirected` 回應被瀏覽器拒絕)與作法已幾乎逐字寫進 sw.js 的 `CACHE_NAME` 那行 v101 版本註解與 skill `static-pwa-ship`。核心規則:shell 只用 `/` 當鍵(`put('/')` 守 `ok && !redirected`)、`addAll` 改逐一 `add().catch()`、退路 `caches.match('/')`。Patch: `static-pwa-ship/patches/patch-sw-index.mjs`(Netlify 站不加 `--cf`)。(英文全文見歸檔 1215-§16)
 - `data/*.json` is cache-first (offline read), `index.html` is network-first with cache fallback.
 - `netlify.toml` sets `Cache-Control: no-cache` on `sw.js` so the SW registration sees updates promptly.
 
