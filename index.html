@@ -917,6 +917,13 @@ body {
 #btn-note-bookmark.active {
   background:#1a5276; color:#fff; border-color:#1a5276;
 }
+/* 🖼️ 做成圖卡:筆記視窗最下面那一排的最左邊。margin-right:auto 把空位吃掉,「取消/儲存」留在原來的位置;
+   行高寫死 1.2 ⇒ 不會比旁邊兩顆鈕高、不會把那一排撐高。 */
+#btn-note-card {
+  display:flex; align-items:center; margin-right:auto;
+  line-height:1.2; text-decoration:none; border-color:var(--accent2);
+}
+#btn-note-card[hidden] { display:none; }
 .note-list-item .bookmark-marker {
   display:inline-block; margin-right:4px; font-size:0.95em;
   color:#1a5276;
@@ -2318,6 +2325,7 @@ html.xmas .app-brand { padding-top: 28px;
 
     <textarea id="note-text" placeholder="在此輸入您的筆記..."></textarea>
     <div class="note-modal-footer">
+      <a class="btn btn-secondary" id="btn-note-card" target="_blank" rel="noopener" title="用這一節的和合本經文做一張圖卡（另開經文圖卡網站）" hidden>🖼️ 做成圖卡</a>
       <button class="btn btn-secondary" onclick="closeNoteModal()">取消</button>
       <button class="btn" onclick="saveNote()">儲存</button>
     </div>
@@ -7022,9 +7030,41 @@ function fmtTs(ts) {
   return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+// ====== MAKE-CARD BEGIN ======
+// 🖼️ 做成圖卡:把正在看的那一節帶去「經文圖卡」站(另一個網站),只給出處(例:約3:16),
+// 經文由那邊取和合本——不管這裡正在讀哪個譯本。連結由 vendor/verse-card-link.mjs 組(整支照抄,要改去改正本)。
+// 和合本沒有自己經文的節(併在上一節、或這個章節號只有別的譯本才有)不長按鈕:帶過去會變成「【併於上節】」或別節。
+// 下表由 data/unv.json 對 VERSE_COUNTS 逐節算出,tests/make-card.test.mjs 逐節對賬,別手改。鍵 = '書號:章'。
+const CUV_NO_OWN_TEXT = {'1:24':[30],'1:42':[39],'2:38':[15],'3:3':[15],'3:5':[20,21,22,23,24,25,26],'4:1':[21,23,25,27,29,31,33,35,37,39,41,43,46],'4:4':[40,44,48],'4:30':[17],'5:4':[33],'5:13':[13,18],'5:15':[5],'5:28':[14,59],'5:29':[11],'5:30':[10],'6:3':[11],'6:21':[10],'7:20':[28],'9:24':[23],'9:25':[31],'10:3':[10],'13:4':[18],'13:16':[13,40],'13:21':[31],'14:30':[19],'16:12':[29],'17:1':[14],'17:8':[12],'18:10':[21],'18:38':[38,40],'18:40':[25,26,27,28],'19:8':[7,8],'19:49':[9],'19:63':[6],'19:76':[9],'19:92':[3],'19:105':[6],'19:116':[19],'19:135':[2],'20:23':[32],'20:26':[19],'21:4':[17],'21:7':[28],'23:4':[4],'23:65':[7],'24:34':[9,19],'24:43':[6],'26:16':[57],'26:18':[11],'26:39':[27],'27:6':[29],'28:12':[5,15],'28:14':[10],'32:2':[11],'33:4':[14],'36:2':[2],'42:1':[2],'42:2':[35],'42:21':[30],'43:7':[53],'44:1':[25],'44:4':[30],'45:14':[24,25,26],'49:6':[3],'51:2':[21]};
+// 帶過去的卡一打開是哪個樣子:使用者選的「淡金格子」(2026-12-26)= 圖卡站「五餅二魚」那一套。只影響從這裡帶過去的卡。
+// 參數名是圖卡站的規則(它的 cardlook.js),那邊改了這裡要跟著改;不寫進 vendor/verse-card-link.mjs(那支是照抄的)。
+const CARD_LOOK = 'p=butter&g=gingham&k=auto&e=none&s=loaves&l=corner&w=on&f=round';
+function withCardLook(url) {
+  const u = new URL(url);
+  new URLSearchParams(CARD_LOOK).forEach((v, k) => u.searchParams.set(k, v));
+  return u.href;
+}
+function verseCardRef(bid, chap, sec) {
+  const book = BOOKS.find(b => b.bid === Number(bid));
+  if (!book || !Number(chap) || !Number(sec)) return '';
+  if ((CUV_NO_OWN_TEXT[bid + ':' + chap] || []).includes(Number(sec))) return '';
+  return book.chineses + chap + ':' + sec;
+}
+function renderNoteCardLink(bid, chap, sec) {
+  const a = document.getElementById('btn-note-card');
+  if (!a) return;
+  const ref = verseCardRef(bid, chap, sec);
+  // window.verseCardLink 由主腳本後面的 <script type="module"> 掛上;載不到(舊瀏覽器)就不長按鈕,其他功能不受影響
+  const link = ref && typeof window.verseCardLink === 'function' ? window.verseCardLink({ ref: ref }) : null;
+  if (link) a.href = withCardLook(link.url); else a.removeAttribute('href');
+  a.hidden = !link;
+}
+// ====== MAKE-CARD END ======
+
 function openNoteModal(bid, chap, sec, refName) {
   currentNoteRef = {bid, chap, sec};
   document.getElementById('note-modal-ref').textContent = refName;
+  renderNoteCardLink(bid, chap, sec);
   const k = `${bid}-${chap}-${sec}`;
   const d = userData[k] || {note:'', color:'', type:'', tags:[]};
   document.getElementById('note-text').value = d.note || '';
@@ -8649,6 +8689,11 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
+<!-- 🖼️ 做成圖卡:把組連結的函式掛給主腳本用(見 MAKE-CARD 那一段)。不認得 module 的舊瀏覽器會整段略過,只是沒有那顆鈕。 -->
+<script type="module">
+import { verseCardLink } from './vendor/verse-card-link.mjs';
+window.verseCardLink = verseCardLink;
+</script>
 <script>
 // play-stats 匿名計數(lobby-play-rank §3):開啟 10 分去重;停留時長 -done(帶 t=秒,<3秒誤觸/>30分掛機一律丟棄)。零個資。
 // ⚠ 0802 收回:下面 psPing(last=)/一發搞定/心跳 三件是 07-24/25 只部署未 push 的線上失散源碼,
@@ -8769,6 +8814,11 @@ try {
 (function () {
   // 最新的放最前面。改版只要在這裡插一筆。
   var APP_VERSIONS = [
+    {
+      "v": "v111",
+      "d": "2026-12-26",
+      "t": "讀到喜歡的一節,可以做成圖卡傳給朋友了:按那一節右上方的「📝」,再按左下角的「做成圖卡」,會另外打開「經文圖卡」網站,直接就是那一節的和合本經文,可以換樣子、存到手機。讀經的畫面、字的大小和原來的按鈕都沒有變。"
+    },
     {
       "v": "v110",
       "d": "2026-12-13",
